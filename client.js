@@ -94,6 +94,28 @@ window.__ModuleLoader__.load({
         dataSourceAkshare: 'AKShare（默认）',
         dataSourceHttp: '东方财富直连（无需 Python）',
         dataSourceDemo: '示例数据（离线演示）',
+        dataSourceCustom: '自定义券商 / 数据源（自备 API 与证书）',
+        customTitle: '自定义券商数据源（可选）',
+        customHint: '填你自己的行情接口：支持请求地址模板、Token、双向 TLS 客户端证书，以及返回字段的路径映射。只用于 K 线；财报与新闻仍走内置数据源。',
+        customName: '名称',
+        customUrl: '请求地址模板',
+        customUrlHint: '占位符：{symbol} {market} {period} {count}',
+        customMethod: '请求方法',
+        customHeaders: '附加请求头',
+        customHeadersHint: '每行一个，形如 X-Api-Key: abc',
+        customToken: 'Token',
+        customTokenHint: '留空表示不修改已保存的 Token',
+        customTokenHeader: 'Token 请求头',
+        customTokenPrefix: 'Token 前缀',
+        customCert: '客户端证书（cert）',
+        customKey: '客户端私钥（key）',
+        customCa: '自定义 CA',
+        customInsecure: '允许自签名 / 忽略证书校验（仅限内网）',
+        customMapping: '字段映射',
+        customListPath: 'K 线数组路径',
+        customProbe: '测试自定义源',
+        customProbeOk: '取到 K 线',
+        customProbeFail: '自定义源测试失败',
         pythonPath: 'Python 解释器路径',
         pythonPathHint: '留空则自动查找 python / python3 / py',
         aksharePath: 'AKShare 所在目录（PYTHONPATH）',
@@ -145,6 +167,18 @@ window.__ModuleLoader__.load({
         weight: '权重',
         loadingChart: '正在加载行情…',
         drawHint: '在图上按住拖动即可画线；再次点击同一工具可退出画线模式。',
+        zoom: '缩放',
+        zoomIn: '放大',
+        zoomOut: '缩小',
+        zoomReset: '全部',
+        barsShown: '根',
+        zoomHint: '滚轮缩放，拖拽平移，双击复位',
+        quantTitle: '多方法综合评分',
+        quantAgree: '方法一致度',
+        quantScore: '综合得分',
+        modelView: '模型观点',
+        quantConflict: '模型与量化分歧',
+        weightShort: '权重',
         horizonHint: '预测路径覆盖的交易日数，越长越不确定。',
         barsHint: '一次加载多少根 K 线，越多越慢。',
       },
@@ -220,6 +254,28 @@ window.__ModuleLoader__.load({
         dataSourceAkshare: 'AKShare (default)',
         dataSourceHttp: 'Eastmoney direct (no Python)',
         dataSourceDemo: 'Sample data (offline demo)',
+        dataSourceCustom: 'Custom broker / vendor (your API and certificate)',
+        customTitle: 'Custom broker source (optional)',
+        customHint: 'Point the plugin at your own quote endpoint: URL template, token, mutual-TLS client certificate and field paths. Used for candles only; reports and news stay on the built-in sources.',
+        customName: 'Name',
+        customUrl: 'Request URL template',
+        customUrlHint: 'Placeholders: {symbol} {market} {period} {count}',
+        customMethod: 'Method',
+        customHeaders: 'Extra headers',
+        customHeadersHint: 'One per line, e.g. X-Api-Key: abc',
+        customToken: 'Token',
+        customTokenHint: 'Empty keeps the saved token',
+        customTokenHeader: 'Token header',
+        customTokenPrefix: 'Token prefix',
+        customCert: 'Client certificate (cert)',
+        customKey: 'Client private key',
+        customCa: 'Custom CA',
+        customInsecure: 'Allow self-signed / skip verification (internal networks only)',
+        customMapping: 'Field mapping',
+        customListPath: 'Candle array path',
+        customProbe: 'Test custom source',
+        customProbeOk: 'Parsed candles',
+        customProbeFail: 'Custom source test failed',
         pythonPath: 'Python interpreter',
         pythonPathHint: 'Empty means look for python / python3 / py',
         aksharePath: 'AKShare directory (PYTHONPATH)',
@@ -271,6 +327,18 @@ window.__ModuleLoader__.load({
         weight: 'weight',
         loadingChart: 'Loading candles…',
         drawHint: 'Drag on the chart to draw. Click the tool again to leave drawing mode.',
+        zoom: 'Zoom',
+        zoomIn: 'Zoom in',
+        zoomOut: 'Zoom out',
+        zoomReset: 'All',
+        barsShown: 'bars',
+        zoomHint: 'Wheel to zoom, drag to pan, double-click to reset',
+        quantTitle: 'Multi-method score',
+        quantAgree: 'Agreement',
+        quantScore: 'Score',
+        modelView: 'Model view',
+        quantConflict: 'Model disagrees with the quant score',
+        weightShort: 'weight',
         horizonHint: 'How many sessions the forecast covers; longer is less certain.',
         barsHint: 'How many candles to load at once.',
       },
@@ -472,6 +540,15 @@ window.__ModuleLoader__.load({
 .stockai-reason:last-child{border-bottom:none}
 .stockai-reason-title{font-weight:600;font-size:12.5px;display:flex;gap:6px;align-items:baseline}
 .stockai-reason-detail{color:var(--dsw-alias-label-secondary,#4b5563);font-size:12px;margin-top:3px}
+.stockai-method{display:grid;grid-template-columns:76px 46px 1fr 36px;gap:8px;align-items:center;padding:3px 0;font-size:11.5px}
+.stockai-method-label{color:var(--dsw-alias-label-secondary,#4b5563);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stockai-method-score{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.stockai-method-bar{position:relative;height:6px;border-radius:3px;background:var(--dsw-alias-bg-layer-2,rgba(0,0,0,.06));overflow:hidden}
+.stockai-method-bar i{position:absolute;top:0;height:100%;border-radius:3px}
+.stockai-method-bar i[data-sign="pos"]{left:50%;background:#e5484d}
+.stockai-method-bar i[data-sign="neg"]{right:50%;background:#2e9e6b}
+.stockai-method-bar::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--dsw-alias-border-l2,rgba(0,0,0,.15))}
+.stockai-method-weight{text-align:right;color:var(--dsw-alias-label-tertiary,#6b7280);font-variant-numeric:tabular-nums}
 .stockai-weight{display:inline-flex;gap:2px;margin-left:auto}
 .stockai-weight i{width:4px;height:10px;border-radius:1px;background:var(--dsw-alias-border-l2,#e5e7eb)}
 .stockai-weight i[data-on="true"]{background:var(--dsw-alias-brand-primary,#2563eb)}
@@ -504,6 +581,12 @@ window.__ModuleLoader__.load({
 @media(max-width:620px){.stockai-form-row{grid-template-columns:1fr}}
 .stockai-form-row .stockai-input,.stockai-form-row .stockai-select{width:100%}
 .stockai-hint{grid-column:2;font-size:11px;color:var(--dsw-alias-label-tertiary,#6b7280);margin-top:-6px}
+.stockai-details{border-top:1px solid var(--dsw-alias-border-l1,#e5e7eb);padding-top:10px;margin-top:2px}
+.stockai-details>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-secondary,#4b5563);list-style:none}
+.stockai-details>summary::-webkit-details-marker{display:none}
+.stockai-details[open]>summary{margin-bottom:8px}
+.stockai-details-body{display:flex;flex-direction:column;gap:10px}
+.stockai-textarea{min-height:56px;padding:6px 8px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2,#d1d5db);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font-size:12px;font-family:ui-monospace,Menlo,monospace;resize:vertical}
 .stockai-switch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dsw-alias-label-secondary,#4b5563)}
 .stockai-spinner{width:12px;height:12px;border-radius:50%;border:2px solid var(--dsw-alias-border-l2,#d1d5db);border-top-color:var(--dsw-alias-brand-primary,#2563eb);animation:stockai-spin .8s linear infinite;display:inline-block}
 @keyframes stockai-spin{to{transform:rotate(360deg)}}
@@ -532,11 +615,17 @@ window.__ModuleLoader__.load({
       text: 'currentColor',
     }
 
-    function seriesPath(series, xOf, yOf) {
+    function seriesPath(series, xOf, yOf, range) {
       let path = ''
       let started = false
+      const from = range?.start ?? 0
+      const to = range?.end ?? series.length
       for (let i = 0; i < series.length; i += 1) {
         const value = series[i]
+        if (i < from || i >= to) {
+          started = false
+          continue
+        }
         if (value === null || value === undefined || !Number.isFinite(value)) {
           started = false
           continue
@@ -614,7 +703,7 @@ window.__ModuleLoader__.load({
       }))
     }
 
-    function Chart({ data, forecast, drawings, tool, textLabel, onCommit, showMa, showBoll, showMacd }) {
+    function Chart({ data, forecast, drawings, tool, textLabel, onCommit, showMa, showBoll, showMacd, view, onView }) {
       const wrapRef = useRef(null)
       const width = useWidth(wrapRef)
       const [pointer, setPointer] = useState(null)
@@ -626,8 +715,17 @@ window.__ModuleLoader__.load({
       const candles = data?.candles ?? []
       const points = forecast?.points ?? []
       const n = candles.length
-      const fh = points.length
-      const total = Math.max(1, n + fh)
+      // `view` is a window over the full series; the forecast only appears when
+      // the window reaches the newest bar.
+      const range = {
+        start: Math.max(0, Math.min(n - 1, view?.start ?? 0)),
+        end: Math.max(1, Math.min(n, view?.end ?? n)),
+      }
+      if (range.end <= range.start) range.end = Math.min(n, range.start + 5)
+      const visible = candles.slice(range.start, range.end)
+      const showsForecast = points.length > 0 && range.end >= n
+      const fh = showsForecast ? points.length : 0
+      const total = Math.max(1, visible.length + fh)
 
       const margin = { left: 8, right: 64, top: 10, bottom: 20 }
       const priceH = 300
@@ -642,10 +740,10 @@ window.__ModuleLoader__.load({
       const bodyW = clamp(step * 0.62, 1.2, 13)
 
       const geometry = useMemo(() => {
-        if (n === 0) return null
-        const lows = candles.map(candle => candle.low)
-        const highs = candles.map(candle => candle.high)
-        if (fh > 0) {
+        if (n === 0 || visible.length === 0) return null
+        const lows = visible.map(candle => candle.low)
+        const highs = visible.map(candle => candle.high)
+        if (showsForecast) {
           for (const point of points) {
             if (Number.isFinite(point.lower)) lows.push(point.lower)
             if (Number.isFinite(point.upper)) highs.push(point.upper)
@@ -664,11 +762,11 @@ window.__ModuleLoader__.load({
         const pad = (max - min) * 0.07
         const top = max + pad
         const bottom = min - pad
-        const xOf = index => margin.left + (index + 0.5) * step
+        const xOf = index => margin.left + (index - range.start + 0.5) * step
         const yOf = price => margin.top + ((top - price) / (top - bottom)) * priceH
         const priceAt = y => top - ((y - margin.top) / priceH) * (top - bottom)
-        const indexAt = x => Math.round((x - margin.left) / step - 0.5)
-        const volMax = Math.max(1, ...candles.map(candle => candle.volume || 0))
+        const indexAt = x => range.start + Math.round((x - margin.left) / step - 0.5)
+        const volMax = Math.max(1, ...visible.map(candle => candle.volume || 0))
         const yVol = volume => volTop + volH - (volume / volMax) * volH * 0.94
         const macdSeries = data?.indicators?.macd
         let macdMax = 0
@@ -684,7 +782,7 @@ window.__ModuleLoader__.load({
         const indexOfDate = new Map(candles.map((candle, index) => [candle.date, index]))
         const indexOf = date => (date === undefined || date === null ? null : (indexOfDate.get(date) ?? null))
         return { xOf, yOf, priceAt, indexAt, yVol, yMacd, indexOf, top, bottom }
-      }, [candles, points, fh, step, margin.left, margin.top, priceH, volTop, volH, macdTop, macdH, showMacd, data])
+      }, [candles, visible, points, fh, showsForecast, step, margin.left, margin.top, priceH, volTop, volH, macdTop, macdH, showMacd, data, range.start, range.end])
 
       const pointerPoint = useCallback((event) => {
         const element = wrapRef.current
@@ -694,10 +792,10 @@ window.__ModuleLoader__.load({
         const localY = event.clientY - rect.top
         if (localY > margin.top + priceH + 4) return null
         const rawIndex = geometry.indexAt(localX)
-        const index = clamp(rawIndex, 0, total - 1)
+        const index = clamp(rawIndex, range.start, n - 1)
         const price = geometry.priceAt(clamp(localY, margin.top, margin.top + priceH))
         return { index, price, localX, localY }
-      }, [geometry, total])
+      }, [geometry, total, range.start, n])
 
       const indexToDate = (index) => {
         if (index < n) return candles[index]?.date ?? null
@@ -753,6 +851,89 @@ window.__ModuleLoader__.load({
         void price
       }
 
+      const zoomTo = (nextStart, nextEnd) => {
+        if (!onView) return
+        const minBars = 20
+        let start = Math.round(nextStart)
+        let end = Math.round(nextEnd)
+        if (end - start < minBars) {
+          const centre = (start + end) / 2
+          start = Math.round(centre - minBars / 2)
+          end = start + minBars
+        }
+        if (start < 0) {
+          end -= start
+          start = 0
+        }
+        if (end > n) {
+          start -= end - n
+          end = n
+        }
+        start = Math.max(0, start)
+        if (end - start >= n) {
+          onView(null)
+          return
+        }
+        onView({ start, end })
+      }
+
+      const onWheel = (event) => {
+        if (!onView || n < 40) return
+        event.preventDefault()
+        const element = wrapRef.current
+        if (!element || !geometry) return
+        const rect = element.getBoundingClientRect()
+        const anchor = clamp(geometry.indexAt(event.clientX - rect.left), range.start, range.end - 1)
+        const span = range.end - range.start
+        const factor = event.deltaY > 0 ? 1.25 : 0.8
+        const nextSpan = clamp(Math.round(span * factor), 20, n)
+        const ratio = (anchor - range.start) / Math.max(1, span)
+        const start = anchor - nextSpan * ratio
+        zoomTo(start, start + nextSpan)
+      }
+
+      const wheelRef = useRef(null)
+      wheelRef.current = onWheel
+      useEffect(() => {
+        const element = wrapRef.current
+        if (!element) return undefined
+        const handler = (event) => wheelRef.current?.(event)
+        element.addEventListener('wheel', handler, { passive: false })
+        return () => element.removeEventListener('wheel', handler)
+      }, [])
+
+      const panRef = useRef(null)
+      const onPointerDownPan = (event) => {
+        if (tool !== 'none' || !onView) return
+        panRef.current = { x: event.clientX, start: range.start, end: range.end }
+      }
+      const onPointerMovePan = (event) => {
+        const pan = panRef.current
+        if (!pan || tool !== 'none' || !geometry) return
+        const element = wrapRef.current
+        if (!element) return
+        const rect = element.getBoundingClientRect()
+        const barWidth = (rect.width - margin.left - margin.right) / Math.max(1, pan.end - pan.start)
+        const delta = Math.round((event.clientX - pan.x) / Math.max(1, barWidth))
+        if (delta !== 0) zoomTo(pan.start - delta, pan.end - delta)
+      }
+      const onPointerUpPan = () => {
+        panRef.current = null
+      }
+
+      const handlePointerDown = (event) => {
+        if (tool === 'none') onPointerDownPan(event)
+        else onPointerDown(event)
+      }
+      const handlePointerMove = (event) => {
+        onPointerMovePan(event)
+        onPointerMove(event)
+      }
+      const handlePointerUp = () => {
+        onPointerUpPan()
+        onPointerUp()
+      }
+
       if (n === 0 || !geometry) {
         return h('div', { ref: wrapRef, className: 'stockai-empty' }, '—')
       }
@@ -776,7 +957,7 @@ window.__ModuleLoader__.load({
       const tickCount = width < 560 ? 4 : 6
       const ticks = []
       for (let i = 0; i < tickCount; i += 1) {
-        const index = Math.round((i * (total - 1)) / (tickCount - 1))
+        const index = range.start + Math.round((i * (total - 1)) / (tickCount - 1))
         const date = indexToDate(index)
         if (!date) continue
         ticks.push(h('text', {
@@ -853,31 +1034,33 @@ window.__ModuleLoader__.load({
         })
       })() : null
 
-      const hoverIndex = pointer ? clamp(pointer.index, 0, n - 1) : null
+      const hoverIndex = pointer ? clamp(pointer.index, range.start, range.end - 1) : null
       const hoverCandle = hoverIndex !== null ? candles[hoverIndex] : null
 
       return h('div', {
         ref: wrapRef,
         className: 'stockai-chart-wrap',
-        style: tool === 'none' ? undefined : { cursor: 'crosshair' },
+        style: tool === 'none' ? { cursor: onView ? 'grab' : undefined } : { cursor: 'crosshair' },
       }, [
         h('svg', {
           key: 'svg',
           className: 'stockai-svg',
           viewBox: `0 0 ${width} ${totalH}`,
           height: totalH,
-          onPointerDown,
-          onPointerMove,
-          onPointerUp,
-          onPointerLeave: () => { setPointer(null); setDrag(null) },
+          onPointerDown: handlePointerDown,
+          onPointerMove: handlePointerMove,
+          onPointerUp: handlePointerUp,
+          onPointerLeave: () => { setPointer(null); setDrag(null); panRef.current = null },
+          onDoubleClick: () => onView?.(null),
         }, [
           h('g', { key: 'grid' }, priceLines),
           bollBand ? h('path', { key: 'boll-fill', d: bollBand, fill: CHART.bollFill }) : null,
           showBoll && bollSeries ? h('path', {
-            key: 'boll-mid', d: seriesPath(bollSeries.middle, xOf, yOf),
+            key: 'boll-mid', d: seriesPath(bollSeries.middle, xOf, yOf, range),
             fill: 'none', stroke: CHART.boll, strokeWidth: 1, strokeDasharray: '4 3',
           }) : null,
-          h('g', { key: 'candles' }, candles.map((candle, index) => {
+          h('g', { key: 'candles' }, visible.map((candle, offset) => {
+            const index = range.start + offset
             const rising = candle.close >= candle.open
             const color = rising ? CHART.up : CHART.down
             const bodyTop = yOf(Math.max(candle.open, candle.close))
@@ -902,7 +1085,7 @@ window.__ModuleLoader__.load({
             if (!series) return null
             return h('path', {
               key: `ma-${period}`,
-              d: seriesPath(series, xOf, yOf),
+              d: seriesPath(series, xOf, yOf, range),
               fill: 'none',
               stroke: CHART[`ma${period}`],
               strokeWidth: period === 20 ? 1.6 : 1.1,
@@ -911,7 +1094,8 @@ window.__ModuleLoader__.load({
           })) : null,
           h('g', { key: 'vol' }, [
             h('line', { x1: margin.left, y1: volTop + volH, x2: margin.left + plotW, y2: volTop + volH, stroke: CHART.grid, strokeWidth: 1 }),
-            ...candles.map((candle, index) => {
+            ...visible.map((candle, offset) => {
+              const index = range.start + offset
               const rising = candle.close >= candle.open
               const y = yVol(candle.volume || 0)
               return h('rect', {
@@ -931,7 +1115,8 @@ window.__ModuleLoader__.load({
               x1: margin.left, y1: yMacd(0), x2: margin.left + plotW, y2: yMacd(0),
               stroke: CHART.grid, strokeWidth: 1,
             }),
-            ...macdSeries.histogram.map((value, index) => {
+            ...macdSeries.histogram.slice(range.start, range.end).map((value, offset) => {
+              const index = range.start + offset
               if (!Number.isFinite(value)) return null
               const y = yMacd(value)
               const zero = yMacd(0)
@@ -945,11 +1130,11 @@ window.__ModuleLoader__.load({
                 opacity: 0.6,
               })
             }),
-            h('path', { d: seriesPath(macdSeries.dif, xOf, yMacd), fill: 'none', stroke: CHART.ma5, strokeWidth: 1.1 }),
-            h('path', { d: seriesPath(macdSeries.dea, xOf, yMacd), fill: 'none', stroke: CHART.ma20, strokeWidth: 1.1 }),
+            h('path', { d: seriesPath(macdSeries.dif, xOf, yMacd, range), fill: 'none', stroke: CHART.ma5, strokeWidth: 1.1 }),
+            h('path', { d: seriesPath(macdSeries.dea, xOf, yMacd, range), fill: 'none', stroke: CHART.ma20, strokeWidth: 1.1 }),
             h('text', { x: margin.left + 2, y: macdTop + 9, fontSize: 9, fill: CHART.axis }, 'MACD'),
           ]) : null,
-          fh > 0 ? h('g', { key: 'forecast' }, [
+          fh > 0 && showsForecast ? h('g', { key: 'forecast' }, [
             h('line', {
               x1: xOf(n - 1) + step / 2, y1: margin.top, x2: xOf(n - 1) + step / 2, y2: volTop + volH,
               stroke: CHART.forecast, strokeWidth: 1, strokeDasharray: '3 4', opacity: 0.55,
@@ -1102,6 +1287,32 @@ window.__ModuleLoader__.load({
             h('div', { key: 'p', className: 'stockai-progress', style: { marginTop: 4 } }, h('i', { style: { width: `${analysis.confidence}%` } })),
           ]),
         ]),
+        analysis.quant && analysis.quant.methods?.length
+          ? h('div', { key: 'quant', className: 'stockai-card-pad', style: { paddingTop: 0 } }, [
+            h('div', { key: 'h', className: 'stockai-card-title' }, t('quantTitle')),
+            h('div', { key: 'meta', className: 'stockai-small', style: { marginBottom: 6 } }, [
+              `${t('quantScore')} ${analysis.quant.score > 0 ? '+' : ''}${analysis.quant.score.toFixed(2)}`,
+              `　${t('quantAgree')} ${Math.round((analysis.quant.agreement ?? 0) * 100)}%`,
+              analysis.quant.conflict ? `　⚠ ${t('quantConflict')}` : '',
+            ].join('')),
+            ...analysis.quant.methods.map(method => h('div', { key: method.id, className: 'stockai-method' }, [
+              h('span', { key: 'l', className: 'stockai-method-label', title: method.detail }, method.label),
+              h('span', {
+                key: 's',
+                className: `stockai-method-score ${method.score > 0.15 ? 'stockai-up' : method.score < -0.15 ? 'stockai-down' : 'stockai-flat'}`,
+              }, method.score.toFixed(2)),
+              h('span', { key: 'b', className: 'stockai-method-bar' }, h('i', {
+                'data-sign': method.score >= 0 ? 'pos' : 'neg',
+                style: { width: `${Math.min(50, Math.abs(method.score) * 50)}%` },
+              })),
+              h('span', { key: 'w', className: 'stockai-method-weight', title: `${t('weightShort')} ${Math.round(method.weight * 100)}%` }, `${Math.round(method.weight * 100)}%`),
+            ])),
+            analysis.modelView
+              ? h('div', { key: 'mv', className: 'stockai-small', style: { marginTop: 4 } },
+                `${t('modelView')}：${analysis.modelView.bias}${analysis.modelView.confidence === null ? '' : ` · ${analysis.modelView.confidence}%`}（作为其中一项输入，权重 ${Math.round((analysis.quant.methods.find(m => m.id === 'model')?.weight ?? 0) * 100)}%）`)
+              : null,
+          ])
+          : null,
         analysis.summary ? h('div', { key: 'sum', className: 'stockai-card-pad', style: { paddingTop: 0 } }, [
           h('div', { key: 't', className: 'stockai-card-title' }, t('summary')),
           h('div', { key: 'c', style: { marginTop: 4, fontSize: 12.5 } }, analysis.summary),
@@ -1269,9 +1480,46 @@ window.__ModuleLoader__.load({
         bars: initial?.analysis?.bars ?? 240,
         includeNews: initial?.analysis?.includeNews !== false,
         apiKey: '',
+        custom: {
+          name: initial?.custom?.name ?? '',
+          url: initial?.custom?.url ?? '',
+          method: initial?.custom?.method ?? 'GET',
+          headers: initial?.custom?.headers ?? '',
+          token: '',
+          tokenHeader: initial?.custom?.tokenHeader ?? 'Authorization',
+          tokenPrefix: initial?.custom?.tokenPrefix ?? 'Bearer ',
+          timeoutMs: initial?.custom?.timeoutMs ?? 15000,
+          tls: {
+            certFile: initial?.custom?.tls?.certFile ?? '',
+            keyFile: initial?.custom?.tls?.keyFile ?? '',
+            caFile: initial?.custom?.tls?.caFile ?? '',
+            rejectUnauthorized: initial?.custom?.tls?.rejectUnauthorized !== false,
+          },
+          mapping: {
+            listPath: initial?.custom?.mapping?.listPath ?? 'data',
+            date: initial?.custom?.mapping?.date ?? 'date',
+            open: initial?.custom?.mapping?.open ?? 'open',
+            high: initial?.custom?.mapping?.high ?? 'high',
+            low: initial?.custom?.mapping?.low ?? 'low',
+            close: initial?.custom?.mapping?.close ?? 'close',
+            volume: initial?.custom?.mapping?.volume ?? 'volume',
+          },
+        },
       }))
       const [status, setStatus] = useState({ busy: false, message: '', error: '', kind: '' })
       const update = (key, value) => setForm(current => ({ ...current, [key]: value }))
+      const updateCustom = (key, value) => setForm(current => ({
+        ...current,
+        custom: { ...current.custom, [key]: value },
+      }))
+      const updateTls = (key, value) => setForm(current => ({
+        ...current,
+        custom: { ...current.custom, tls: { ...current.custom.tls, [key]: value } },
+      }))
+      const updateMapping = (key, value) => setForm(current => ({
+        ...current,
+        custom: { ...current.custom, mapping: { ...current.custom.mapping, [key]: value } },
+      }))
 
       const save = async () => {
         setStatus({ busy: true, message: t('saving'), error: '', kind: 'save' })
@@ -1292,8 +1540,16 @@ window.__ModuleLoader__.load({
               bars: Number(form.bars),
               includeNews: form.includeNews,
             },
+            custom: {
+              ...form.custom,
+              timeoutMs: Number(form.custom.timeoutMs) || 15000,
+              tls: { ...form.custom.tls },
+              mapping: { ...form.custom.mapping },
+            },
           }
           if (form.apiKey.trim()) patch.llm.apiKey = form.apiKey.trim()
+          if (form.custom.token.trim()) patch.custom.token = form.custom.token.trim()
+          else delete patch.custom.token
           const result = await request('/settings', { method: 'POST', body: patch })
           onSaved(result.settings)
           setStatus({ busy: false, message: t('saved'), error: '', kind: 'save' })
@@ -1313,10 +1569,16 @@ window.__ModuleLoader__.load({
           if (result.ok) {
             const label = target === 'python'
               ? `AKShare ${result.python?.version ?? ''}`
-              : `${result.llm?.model ?? ''} ${result.llm?.text ?? ''}`
+              : target === 'custom'
+                ? `${t('customProbeOk')} ${result.custom?.count ?? 0} 根（${result.custom?.first?.date ?? '—'} ~ ${result.custom?.last?.date ?? '—'}）`
+                : `${result.llm?.model ?? ''} ${result.llm?.text ?? ''}`
             setStatus({ busy: false, message: `${t('testOk')}：${label}`, error: '', kind: target })
           } else {
-            setStatus({ busy: false, message: '', error: `${t('testFail')}：${result.python?.error ?? result.error ?? ''}`, kind: target })
+            const reason = target === 'custom'
+              ? result.custom?.error ?? result.error ?? ''
+              : result.python?.error ?? result.error ?? ''
+            const title = target === 'custom' ? t('customProbeFail') : t('testFail')
+            setStatus({ busy: false, message: '', error: `${title}：${reason}`, kind: target })
           }
         } catch (error) {
           setStatus({ busy: false, message: '', error: `${t('testFail')}：${error.message}`, kind: target })
@@ -1347,6 +1609,7 @@ window.__ModuleLoader__.load({
             h('option', { key: 'a', value: 'akshare' }, t('dataSourceAkshare')),
             h('option', { key: 'h', value: 'http' }, t('dataSourceHttp')),
             h('option', { key: 'd', value: 'demo' }, t('dataSourceDemo')),
+            h('option', { key: 'c', value: 'custom' }, t('dataSourceCustom')),
           ])),
           fieldRow(t('pythonPath'), h('input', {
             key: 'py', className: 'stockai-input', value: form.pythonPath, placeholder: 'D:\\Python312\\python.exe', title: form.pythonPath,
@@ -1393,6 +1656,84 @@ window.__ModuleLoader__.load({
             h('input', { key: 'i', type: 'checkbox', checked: form.demoFallback, onChange: event => update('demoFallback', event.target.checked) }),
             h('span', { key: 's' }, t('demoFallback')),
           ]),
+          h('details', { key: 'custom', className: 'stockai-details' }, [
+            h('summary', { key: 's' }, t('customTitle')),
+            h('div', { key: 'body', className: 'stockai-details-body' }, [
+              h('div', { key: 'hint', className: 'stockai-small' }, t('customHint')),
+              fieldRow(t('customName'), h('input', {
+                key: 'n', className: 'stockai-input', value: form.custom.name, placeholder: '某某证券 L1 行情',
+                onChange: event => updateCustom('name', event.target.value),
+              })),
+              fieldRow(t('customUrl'), h('input', {
+                key: 'u', className: 'stockai-input', value: form.custom.url,
+                placeholder: 'https://api.example.com/kline?code={symbol}&period={period}&limit={count}',
+                onChange: event => updateCustom('url', event.target.value),
+              }), t('customUrlHint')),
+              fieldRow(t('customMethod'), h('select', {
+                key: 'm', className: 'stockai-select', value: form.custom.method,
+                onChange: event => updateCustom('method', event.target.value),
+              }, ['GET', 'POST'].map(method => h('option', { key: method, value: method }, method)))),
+              fieldRow(t('customHeaders'), h('textarea', {
+                key: 'hd', className: 'stockai-textarea', value: form.custom.headers,
+                placeholder: 'X-Api-Key: abc\nX-Channel: l1',
+                onChange: event => updateCustom('headers', event.target.value),
+              }), t('customHeadersHint')),
+              fieldRow(t('customToken'), h('input', {
+                key: 'tk', className: 'stockai-input', type: 'password', value: form.custom.token,
+                placeholder: initial?.custom?.credentials?.hasToken ? initial.custom.credentials.masked : '（可选）',
+                onChange: event => updateCustom('token', event.target.value),
+              }), t('customTokenHint')),
+              fieldRow(t('customTokenHeader'), h('input', {
+                key: 'th', className: 'stockai-input', value: form.custom.tokenHeader,
+                onChange: event => updateCustom('tokenHeader', event.target.value),
+              })),
+              fieldRow(t('customTokenPrefix'), h('input', {
+                key: 'tp', className: 'stockai-input', value: form.custom.tokenPrefix,
+                onChange: event => updateCustom('tokenPrefix', event.target.value),
+              })),
+              fieldRow(t('customCert'), h('input', {
+                key: 'c', className: 'stockai-input', value: form.custom.tls.certFile,
+                placeholder: 'D:\\certs\\client.crt', title: form.custom.tls.certFile,
+                onChange: event => updateTls('certFile', event.target.value),
+              })),
+              fieldRow(t('customKey'), h('input', {
+                key: 'k', className: 'stockai-input', value: form.custom.tls.keyFile,
+                placeholder: 'D:\\certs\\client.key', title: form.custom.tls.keyFile,
+                onChange: event => updateTls('keyFile', event.target.value),
+              })),
+              fieldRow(t('customCa'), h('input', {
+                key: 'ca', className: 'stockai-input', value: form.custom.tls.caFile,
+                placeholder: 'D:\\certs\\ca.pem', title: form.custom.tls.caFile,
+                onChange: event => updateTls('caFile', event.target.value),
+              })),
+              h('label', { key: 'insecure', className: 'stockai-switch' }, [
+                h('input', {
+                  key: 'i', type: 'checkbox', checked: form.custom.tls.rejectUnauthorized === false,
+                  onChange: event => updateTls('rejectUnauthorized', !event.target.checked),
+                }),
+                h('span', { key: 's' }, t('customInsecure')),
+              ]),
+              h('div', { key: 'map', className: 'stockai-small', style: { fontWeight: 600 } }, t('customMapping')),
+              fieldRow(t('customListPath'), h('input', {
+                key: 'lp', className: 'stockai-input', value: form.custom.mapping.listPath,
+                placeholder: 'data.klines',
+                onChange: event => updateMapping('listPath', event.target.value),
+              })),
+              h('div', { key: 'fields', className: 'stockai-row', style: { gap: 8 } }, [
+                ['date', t('reportDate')], ['open', t('open')], ['high', t('high')], ['low', t('low')], ['close', t('close')], ['volume', t('volume')],
+              ].map(([key, label]) => h('label', { key, className: 'stockai-field', style: { flex: '1 1 84px' } }, [
+                h('span', { key: 'l', className: 'stockai-label' }, label),
+                h('input', {
+                  key: 'i', className: 'stockai-input', style: { width: '100%' }, value: form.custom.mapping[key],
+                  onChange: event => updateMapping(key, event.target.value),
+                }),
+              ]))),
+              h('button', {
+                key: 'probe', className: 'stockai-btn', disabled: status.busy,
+                onClick: () => test('custom'),
+              }, status.busy && status.kind === 'custom' ? h('span', { className: 'stockai-spinner' }) : t('customProbe')),
+            ]),
+          ]),
           h('div', { key: 'tests', className: 'stockai-row' }, [
             h('button', {
               key: 'p', className: 'stockai-btn', disabled: status.busy, onClick: () => test('python'),
@@ -1435,6 +1776,7 @@ window.__ModuleLoader__.load({
       const [showBoll, setShowBoll] = usePersistentState('stockAI.showBoll', true)
       const [showMacd, setShowMacd] = usePersistentState('stockAI.showMacd', true)
       const [ai, setAi] = useState({ status: 'idle', stage: '', reasoning: '', content: '', analysis: null, warnings: [], error: '' })
+      const [view, setView] = useState(null)
       const [drawings, setDrawings] = useState([])
       const abortRef = useRef(null)
 
@@ -1467,6 +1809,7 @@ window.__ModuleLoader__.load({
           const query = `?symbol=${encodeURIComponent(target)}&market=${market}&period=${period}`
           const data = await request(`/bundle${query}`)
           setBundle(data)
+          setView(null)
           setActiveSymbol(target)
           if (options.resetAi !== false) {
             setAi(current => (current.status === 'running' ? current : { status: 'idle', stage: '', reasoning: '', content: '', analysis: null, warnings: [], error: '' }))
@@ -1564,6 +1907,16 @@ window.__ModuleLoader__.load({
 
       const commitDrawing = (drawing) => persistDrawings([...drawings, drawing])
 
+      const zoomBy = (factor) => {
+        const total = candles.length
+        if (total < 40) return
+        const current = view ?? { start: 0, end: total }
+        const span = current.end - current.start
+        const next = clamp(Math.round(span * factor), 20, total)
+        const start = Math.max(0, current.end - next)
+        setView(start <= 0 && next >= total ? null : { start, end: current.end })
+      }
+
       const toggleTool = (next) => setTool(current => (current === next ? 'none' : next))
 
       const toolButton = (id, label) => h('button', {
@@ -1592,6 +1945,15 @@ window.__ModuleLoader__.load({
             key: 'textlabel', className: 'stockai-input', style: { width: 104, height: 26 }, placeholder: t('textLabel'),
             value: textLabel, onChange: event => setTextLabel(event.target.value),
           }) : null,
+        ]),
+        h('div', { key: 'zoom', className: 'stockai-toolgroup' }, [
+          h('span', { key: 'label', className: 'stockai-label' }, t('zoom')),
+          h('button', { key: 'out', className: 'stockai-btn', onClick: () => zoomBy(1.35), title: t('zoomOut') }, '−'),
+          h('button', { key: 'in', className: 'stockai-btn', onClick: () => zoomBy(0.7), title: t('zoomIn') }, '+'),
+          h('button', {
+            key: 'reset', className: 'stockai-btn stockai-btn-ghost', onClick: () => setView(null), title: t('zoomHint'),
+          }, t('zoomReset')),
+          h('span', { key: 'count', className: 'stockai-small' }, `${view ? view.end - view.start : candles.length} ${t('barsShown')}`),
         ]),
         h('div', { key: 'manage', className: 'stockai-toolgroup stockai-toolgroup-end' }, [
           h('button', {
@@ -1707,6 +2069,8 @@ window.__ModuleLoader__.load({
                   showMa,
                   showBoll,
                   showMacd,
+                  view,
+                  onView: setView,
                 }),
                 h('div', { key: 'legend', className: 'stockai-legend' }, [
                   h('span', { key: 'up' }, h('i', { className: 'stockai-legend-dot', style: { background: CHART.up } }), '涨'),

@@ -31,12 +31,34 @@
 | 区域 | 内容 |
 | --- | --- |
 | 顶部 | 代码 / 市场（沪深·港股·美股）/ 周期（日·周·月·60m·30m）/ 加载 / AI 分析 / 设置 |
-| 图表 | 蜡烛图、MA5/10/20/60、BOLL、成交量、MACD、十字光标与浮层数值 |
+| 图表 | 蜡烛图、MA5/10/20/60、BOLL、成交量、MACD、十字光标与浮层数值；滚轮缩放、拖拽平移、双击复位，也可用工具栏 `+ / − / 全部` |
 | 画图工具 | 趋势线、水平线、区间、斐波那契回撤、文字标注；可撤销、一键清空；按「市场+代码」本机保存 |
 | 预测 | 模型返回的预测路径（虚线）与上下沿（阴影带），和历史 K 线共用坐标轴；虚线右侧是未来交易日 |
-| 右侧 | 趋势判断（看多/看空/中性）、置信度、核心结论、短/中/长判断、原因列表（按权重）、关键价位、风险与失效条件、可执行建议 |
+| 右侧 | 趋势判断（看多/看空/中性）、置信度、**多方法综合评分表**、核心结论、短/中/长判断、原因列表（按权重）、关键价位、风险与失效条件、可执行建议 |
 | 思路过程 | 模型 `reasoning_content` 流式显示，边分析边出字 |
 | 数据面板 | 财报（最近若干期）、新闻与公告、指标明细（MA/MACD/RSI/BOLL/KDJ/ATR/VOL） |
+
+颜色遵循 A 股习惯：**红涨绿跌**。
+
+## 判断是怎么来的
+
+页面的结论不是"模型说了算"，而是**七个量化方法与模型观点加权融合**：
+
+| 方法 | 权重 | 看什么 |
+| --- | --- | --- |
+| 趋势结构 | 约 22% | 收盘与 MA5/MA20/MA60 的位置、MA20 斜率 |
+| 动量指标 | 约 18% | MACD 金叉/死叉与柱体斜率、RSI 区间、KDJ J 值 |
+| 量能配合 | 约 12% | 成交量/5 日均量、近 20 日价格斜率 |
+| 区间位置 | 约 10% | 60 日区间百分位、是否突破前高/跌破前低 |
+| 统计漂移 | 约 8% | 漂移-波动模型的漂移噪声比 |
+| 财报质量 | 约 12% | ROE、营收/净利增速、资产负债率、毛利率 |
+| 新闻舆情 | 约 8% | 标题与摘要里的正面/负面关键词 |
+| 模型观点 | 约 25% | 模型自己的 bias，作为**其中一项输入** |
+
+- 每项先各自打 −1…+1 的分，再按权重合成；权重在缺数据时自动重新归一。
+- **置信度** = 综合得分的强度 × 方法一致度，再与模型自评置信度按 6:4 融合；模型与量化方向相反时再降 8 个百分点。所以它随行情变化，不会是一个常数。
+- 卡片里逐条列出每个方法的得分、权重与判断，点标签可看依据文字；模型观点单独一行。
+- 模型如果没按格式返回 JSON，插件会**追一次"把上面的分析改写成 JSON"**再解析；仍失败时，结论退回纯量化评分（不会出现固定的 30%）。
 
 颜色遵循 A 股习惯：**红涨绿跌**。
 
@@ -91,9 +113,25 @@ $STOCK_AI_HOME/stock-ai-analyst/settings.json # 设置了 STOCK_AI_HOME 时
 
 | 设置项 | 说明 |
 | --- | --- |
-| 默认数据源 | `AKShare（默认）` / `东方财富直连（无需 Python）` / `示例数据（离线演示）` |
+| 默认数据源 | `AKShare（默认）` / `东方财富直连（无需 Python）` / `示例数据（离线演示）` / `自定义券商数据源` |
 | Python 解释器路径 | 留空自动找 `python` / `python3` / `py`；也可以填绝对路径，如 `D:\Python312\python.exe` |
 | AKShare 所在目录 | 用 `pip install --target` 安装到非默认位置时，把那个目录填在这里（会加到 `PYTHONPATH`） |
+
+### 1b. 自定义券商 / 数据源（自备 API 与证书）
+
+设置里展开「自定义券商数据源」，把你自己行情接口的描述填进去即可，插件会用它取 K 线（财报与新闻仍走内置源）：
+
+| 字段 | 说明 |
+| --- | --- |
+| 请求地址模板 | 支持占位符 `{symbol}` `{market}` `{period}` `{count}`，如 `https://api.broker.com/kline?code={symbol}&period={period}&limit={count}` |
+| 请求方法 / 附加请求头 | `GET` 或 `POST`；请求头每行一个 `Name: value` |
+| Token / Token 头 / 前缀 | 例如 `X-Auth` + 空前缀，或 `Authorization` + `Bearer ` |
+| 客户端证书 / 私钥 / 自定义 CA | 双向 TLS 用的 PEM 路径；私钥需无口令 |
+| 允许自签名 | 内网自签证书时勾选（会关闭证书校验，谨慎） |
+| K 线数组路径 | 返回 JSON 里数组的位置，支持 `data.klines`、`result[0].bars` 这种写法 |
+| 字段映射 | 日期/开/高/低/收/量的字段名（支持点路径） |
+
+「测试自定义源」会真发一次请求并回报解析到的 K 线区间。Token 只写在本机设置文件里，接口返回时永远是掩码。
 
 「测试 Python」按钮会启动一次子进程并回报 AKShare 版本，用来确认路径配对。AKShare 的函数名在版本间会变（例如 `stock_zh_a_hist` → `stock_zh_a_hist_em`），桥接脚本对每个能力都维护了别名列表。
 
@@ -163,7 +201,8 @@ STOCK_AI_HOME=D:\some\dir
 Harness Host（index.js）
    ├─ lib/routes.js     路由 + SSE
    ├─ lib/market.js     数据源选择、短缓存、回退链
-   ├─ lib/providers/*   akshare（Python 桥）/ http（东财）/ demo（示例）
+   ├─ lib/ensemble.js   七方法量化融合（权重、一致度、置信度）
+  ├─ lib/providers/*   akshare（Python 桥）/ http（东财）/ custom（自备接口+证书）/ demo（示例）
    ├─ lib/indicators.js 纯函数指标库（两端共用同一套公式）
    ├─ lib/prompt.js     组装提示词（K 线 CSV + 指标 + 财报 + 新闻 + 手绘线）
    └─ lib/llm.js        OpenAI 兼容流式调用 + JSON 解析 + 兜底
@@ -178,10 +217,12 @@ Harness Host（index.js）
 插件的测试脚本不在 npm 包内，而是放在交付目录的 `测试区/`。需要 Node 18+，全部离线可跑：
 
 ```bash
-bash run-all-tests.sh             # 8 组、76 个用例
+bash run-all-tests.sh             # 10 组、99 个用例
 node tests/indicators.test.mjs    # 指标公式
 node tests/bridge.test.mjs        # Node ↔ Python 桥协议（注入假子进程）
+node tests/ensemble.test.mjs      # 多方法融合评分
 node tests/client.test.mjs        # 用 react-dom/server 渲染页面各面板
+node tests/custom.test.mjs        # 自定义券商数据源（本地假接口）
 node tests/llm.test.mjs           # 提示词与结果解析
 node tests/routes.test.mjs        # 路由 + SSE + 设置（内置假模型服务）
 node tests/tools.test.mjs         # 两个聊天工具的定义与数据读取
