@@ -1,0 +1,6 @@
+# Stock AI analyst bundle: the Host registers the market-data and analysis
+# routes plus an agent tool, and the Client registers the page itself.
+- insert:
+    - id: stock-ai-analyst
+      name: dsh-stock-ai-analyst
+      config: {}

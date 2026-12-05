@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AI 股票分析器",
+    "description": "在独立页面里看盘、画图、提问：K 线与均线、MACD、RSI、BOLL 指标，AKShare 行情搭配财报与新闻，手绘趋势线和斐波那契，预测图，以及用你自己的大模型 API 生成趋势判断、原因阐释和可见的思考过程。数据与密钥都留在本机。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

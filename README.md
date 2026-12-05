@@ -1,0 +1,209 @@
+# AI 股票分析器 · dsh-stock-ai-analyst
+
+一个 **DeepSeek Harness 插件**，在 Web GUI 里加一个独立的股票分析页面：K 线、技术指标、财报、新闻、手绘分析线、AI 趋势判断与原因阐释，以及能直接画在图表上的预测路径。
+
+- **数据**：默认走 **AKShare**（A 股 / 港股 / 美股），可切换到东方财富直连（不需要 Python），或离线示例数据。
+- **模型**：用**你自己的** OpenAI 兼容 API（DeepSeek、OpenAI、Moonshot、通义、Ollama、各类网关均可），Key 只存在本机。
+- **界面**：自带页面与侧栏入口，不是聊天里的装饰；图表是插件自己用 SVG 画的，没有图表库依赖。
+- **画图**：趋势线、水平线、区间、斐波那契、文字标注，画完会随分析一起交给模型，也会保存在本机。
+- **预测**：AI 给出基准路径 + 上下沿，直接叠加在历史 K 线的同一坐标轴上；模型没给时退回本地「漂移-波动」统计基线。
+
+> 本插件输出的是模型生成的研究内容，**不构成投资建议**。
+
+## 目录
+
+- [界面与功能](#界面与功能)
+- [安装](#安装)
+- [配置](#配置)
+  - [1. AKShare（默认数据源）](#1-akshare默认数据源)
+  - [2. 模型 API Key](#2-模型-api-key)
+- [使用](#使用)
+- [数据与隐私](#数据与隐私)
+- [工作原理](#工作原理)
+- [从源码测试](#从源码测试)
+- [已知限制](#已知限制)
+- [许可证](#许可证)
+
+## 界面与功能
+
+页面分三块：顶部标的与操作、左侧图表与数据面板、右侧 AI 结论与思路过程。
+
+| 区域 | 内容 |
+| --- | --- |
+| 顶部 | 代码 / 市场（沪深·港股·美股）/ 周期（日·周·月·60m·30m）/ 加载 / AI 分析 / 设置 |
+| 图表 | 蜡烛图、MA5/10/20/60、BOLL、成交量、MACD、十字光标与浮层数值 |
+| 画图工具 | 趋势线、水平线、区间、斐波那契回撤、文字标注；可撤销、一键清空；按「市场+代码」本机保存 |
+| 预测 | 模型返回的预测路径（虚线）与上下沿（阴影带），和历史 K 线共用坐标轴；虚线右侧是未来交易日 |
+| 右侧 | 趋势判断（看多/看空/中性）、置信度、核心结论、短/中/长判断、原因列表（按权重）、关键价位、风险与失效条件、可执行建议 |
+| 思路过程 | 模型 `reasoning_content` 流式显示，边分析边出字 |
+| 数据面板 | 财报（最近若干期）、新闻与公告、指标明细（MA/MACD/RSI/BOLL/KDJ/ATR/VOL） |
+
+颜色遵循 A 股习惯：**红涨绿跌**。
+
+## 安装
+
+### 方式一：本地目录（开发/自用）
+
+1. 打开 DSH Web GUI → **插件（Plugins）** → **添加插件（Add plugin）**。
+2. 选择本目录（含 `package.json` 的 `stock-ai-analyst` 目录）。
+3. 在插件列表里确认它是启用状态，然后刷新页面。
+4. 左侧栏出现 **AI 股票分析**，点开就是页面。
+
+### 方式二：命令行
+
+```bash
+dsh plugin --profile web add /绝对路径/stock-ai-analyst
+```
+
+然后在 profile 的用户层 `cordis.patch.yml` 中加入：
+
+```yaml
+- insert:
+    - id: stock-ai-analyst
+      name: dsh-stock-ai-analyst
+      config: {}
+```
+
+重启（或等 HMR 生效）后刷新页面。
+
+### 依赖
+
+插件本身**零依赖**。唯一可选的外部依赖是 Python 侧的 AKShare：
+
+```bash
+pip install akshare
+```
+
+不需要 AKShare 时，把数据源切成「东方财富直连」即可，功能完全可用。
+
+## 配置
+
+页面右上角 **设置** 打开配置面板，所有项都只保存在本机：
+
+```
+$DSH_HOME/stock-ai-analyst/settings.json      # 默认位置（Windows 通常是 %USERPROFILE%\.dsh\...）
+$STOCK_AI_HOME/stock-ai-analyst/settings.json # 设置了 STOCK_AI_HOME 时
+```
+
+### 1. AKShare（默认数据源）
+
+插件通过一个常驻的 Python 子进程调用 AKShare，协议是逐行 JSON（`python/akshare_bridge.py`）。
+
+| 设置项 | 说明 |
+| --- | --- |
+| 默认数据源 | `AKShare（默认）` / `东方财富直连（无需 Python）` / `示例数据（离线演示）` |
+| Python 解释器路径 | 留空自动找 `python` / `python3` / `py`；也可以填绝对路径，如 `D:\Python312\python.exe` |
+| AKShare 所在目录 | 用 `pip install --target` 安装到非默认位置时，把那个目录填在这里（会加到 `PYTHONPATH`） |
+
+「测试 Python」按钮会启动一次子进程并回报 AKShare 版本，用来确认路径配对。AKShare 的函数名在版本间会变（例如 `stock_zh_a_hist` → `stock_zh_a_hist_em`），桥接脚本对每个能力都维护了别名列表。
+
+也可以先用命令行验证：
+
+```bash
+python /绝对路径/stock-ai-analyst/python/akshare_bridge.py --selftest
+```
+
+### 2. 模型 API Key
+
+| 设置项 | 说明 |
+| --- | --- |
+| 模型接口地址 | OpenAI 兼容的 base URL，如 `https://api.deepseek.com`、`https://api.openai.com/v1`、`http://127.0.0.1:11434/v1` |
+| API Key | 你自己的 Key；留空表示保持已保存的值不变 |
+| 模型名称 | 如 `deepseek-chat`、`deepseek-reasoner`、`gpt-4o-mini`、`qwen-plus` |
+| 温度 / 最大 tokens | 采样温度与输出上限 |
+| 预测交易日数 | 预测路径长度（3–120） |
+| 加载 K 线根数 | 一次取多少根 K 线（60–1000） |
+| 分析时纳入新闻与财报 | 关掉可显著省 token |
+| 实时数据失败时回退示例数据 | 断网时页面仍能演示 |
+
+**思路过程**依赖模型返回 `reasoning_content`（DeepSeek 推理模型）或 `reasoning` 字段；普通对话模型不会返回该字段，页面会直接显示结论部分。
+
+「测试模型」按钮会发一次 `max_tokens=16` 的请求验证 Key 与地址。
+
+环境变量可以覆盖文件中的值（适合临时注入，不落盘）：
+
+```bash
+STOCK_AI_API_KEY=sk-...
+STOCK_AI_BASE_URL=https://api.deepseek.com
+STOCK_AI_MODEL=deepseek-chat
+STOCK_AI_PYTHON=D:\Python312\python.exe
+STOCK_AI_HOME=D:\some\dir
+```
+
+## 使用
+
+1. 输入代码（A 股 6 位、港股 5 位、美股字母），选市场和周期，点 **加载** 看图。
+2. 需要的话画几条线：选工具后在图上拖拽；`文字` 工具先在输入框写内容再点图。
+3. 点 **AI 分析**：插件先取行情+财报+新闻，再把它们和你画的线一起交给模型；右侧实时显示思考过程，结束后出现结论、原因、关键价位和预测。
+4. 右侧的 **思路过程** 可以回看；预测路径同时画在图上，虚线右侧即未来。
+5. 数据源状态会一直显示在页面顶部：正常时是 `数据来源：AKShare`，取数失败并回退时变成琥珀色的「示例数据」提示，右侧的 **重试** 可以立刻重取。
+5. 换个标的再分析：画线按标的分开保存。
+
+此外，当 profile 里装了工具注册表（web 模板自带）时，插件还会注册两个聊天工具，你可以直接在对话里问「分析一下 600519」：
+
+- `stock_quote`：读取最新价、K 线统计与全套指标
+- `stock_analyze`：跑一遍完整分析并返回文字结论
+
+没有工具注册表的 profile 会自动跳过这两个工具，页面部分不受影响。
+
+## 数据与隐私
+
+- 行情、财报、新闻来自公开数据接口（AKShare 上游 / 东方财富）。插件会把**你请求的标的代码**发给这些站点。
+- 分析时，插件把**K 线片段、指标、财报摘要、新闻标题和你画的线**发给**你自己配置的模型接口**。不发往任何第三方。
+- API Key 只写在上面那个 `settings.json` 里（或环境变量），不会出现在日志、页面响应或 profile 配置文件里；`GET /api/settings` 只返回掩码后的形式。
+- 所有 HTTP 接口都挂在 Harness 自己的 Web 服务器上，默认只监听回环地址；修改设置的接口还要求同源的自定义请求头，避免被跨站表单调用。
+
+## 工作原理
+
+```
+浏览器（client.js，React + SVG）
+   │  GET /plugin/stock-ai/api/{bundle,kline,quote,financials,news}
+   │  POST /plugin/stock-ai/api/analyze   ← SSE：stage / meta / reasoning / content / result / error
+   ▼
+Harness Host（index.js）
+   ├─ lib/routes.js     路由 + SSE
+   ├─ lib/market.js     数据源选择、短缓存、回退链
+   ├─ lib/providers/*   akshare（Python 桥）/ http（东财）/ demo（示例）
+   ├─ lib/indicators.js 纯函数指标库（两端共用同一套公式）
+   ├─ lib/prompt.js     组装提示词（K 线 CSV + 指标 + 财报 + 新闻 + 手绘线）
+   └─ lib/llm.js        OpenAI 兼容流式调用 + JSON 解析 + 兜底
+```
+
+- 页面不直接访问行情或模型接口，因此没有跨域问题，Key 也不会进入浏览器。
+- 指标只在 Host 算一次，前端拿到的是数组；画线坐标用「日期 + 价格」保存，换周期不会错位。
+- 预测点在 `forecast.points`，包含 `step/price/upper/lower`；模型缺失时用 `sqrt(t)` 形式的波动区间兜底。
+
+## 测试
+
+插件的测试脚本不在 npm 包内，而是放在交付目录的 `测试区/`。需要 Node 18+，全部离线可跑：
+
+```bash
+bash run-all-tests.sh             # 8 组、76 个用例
+node tests/indicators.test.mjs    # 指标公式
+node tests/bridge.test.mjs        # Node ↔ Python 桥协议（注入假子进程）
+node tests/client.test.mjs        # 用 react-dom/server 渲染页面各面板
+node tests/llm.test.mjs           # 提示词与结果解析
+node tests/routes.test.mjs        # 路由 + SSE + 设置（内置假模型服务）
+node tests/tools.test.mjs         # 两个聊天工具的定义与数据读取
+node tests/package.test.mjs       # 清单、locale、图标、详情图
+bash tests/run-python-bridge.sh   # 真实 Python 桥 + 桩 akshare（无需联网）
+```
+
+此外还有一套无头浏览器验证（`测试区/tests/browser-check.mjs` 等），会真的打开页面、跑一次分析、画线、开设置并截图。
+
+## 已知限制
+
+- **只做研究辅助**：模型会犯错；预测是概率推演，不是价格承诺。
+- AKShare 是第三方库，上游接口变动可能导致某个能力失败；此时插件会降级到东财直连或示例数据，并在界面上说明数据来源与降级原因。
+- 新闻与公告目前覆盖 A 股；港美股只有行情与 K 线。
+- 手绘线保存在浏览器 `localStorage`（按 `市场+代码`），换浏览器或清缓存会丢。
+- 思路过程是否出现取决于模型是否返回推理字段。
+- 分钟级 K 线的可得区间由数据源决定；页面不做分时逐笔。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。
+
+## English summary
+
+`dsh-stock-ai-analyst` is a DeepSeek Harness plugin that adds a standalone stock analysis page: hand-drawn candlestick charts with MA/BOLL/MACD, AKShare (or Eastmoney / sample) market data, financial reports and news, and an AI trend report with reasons plus a forecast path drawn on the same axis — powered by your own OpenAI-compatible model key. The key stays in `$DSH_HOME/stock-ai-analyst/settings.json`; the browser never sees it. Not investment advice. MIT licensed.

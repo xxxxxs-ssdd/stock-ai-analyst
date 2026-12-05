@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AI stock analyst",
+    "description": "Chart, draw and question the market on a standalone page: K-lines with MA, MACD, RSI and Bollinger bands, AKShare quotes with financial reports and news, hand-drawn trend lines and Fibonacci levels, a forecast chart, and a trend report with reasons and a visible train of thought from your own LLM API. Data and keys stay on this machine.",
+    "detail": "docs/DETAIL.md"
+  }
+}
