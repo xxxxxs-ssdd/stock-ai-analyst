@@ -166,6 +166,7 @@ window.__ModuleLoader__.load({
         forecastLower: '下沿',
         weight: '权重',
         loadingChart: '正在加载行情…',
+        loadingFallback: '接口慢或限流时会自动回退',
         drawHint: '在图上按住拖动即可画线；再次点击同一工具可退出画线模式。',
         zoom: '缩放',
         zoomIn: '放大',
@@ -179,6 +180,39 @@ window.__ModuleLoader__.load({
         modelView: '模型观点',
         quantConflict: '模型与量化分歧',
         weightShort: '权重',
+        pane: '副图',
+        paneNone: '无',
+        stTitle: '策略回测',
+        stRun: '运行回测',
+        stBest: '最优',
+        stReturn: '总收益',
+        stAnnual: '年化',
+        stDrawdown: '最大回撤',
+        stWinRate: '胜率',
+        stTrades: '成交笔数',
+        stSharpe: '夏普',
+        stEquity: '资金曲线',
+        stOpenPosition: '未平仓',
+        stShowGrid: '在图上显示网格线',
+        stShowMarks: '显示买卖点',
+        stStrategy: '策略',
+        stGrid: '网格交易',
+        stMaCross: '双均线交叉',
+        stRsi: 'RSI 均值回归',
+        stMacd: 'MACD 趋势',
+        stBoll: '布林带回归',
+        stBreakout: '区间突破',
+        stLower: '下沿',
+        stUpper: '上沿',
+        stGrids: '格数',
+        stPosition: '仓位比例',
+        stFast: '快线',
+        stSlow: '慢线',
+        stOversold: '超卖线',
+        stOverbought: '超买线',
+        stLookback: '突破回看',
+        stExitLookback: '离场回看',
+        stNote: '回测含 0.03% 佣金与 0.05% 滑点，按 A 股 100 股整手成交；历史结果不代表未来。网格与规则参数可直接改后重跑。',
         horizonHint: '预测路径覆盖的交易日数，越长越不确定。',
         barsHint: '一次加载多少根 K 线，越多越慢。',
       },
@@ -326,6 +360,7 @@ window.__ModuleLoader__.load({
         forecastLower: 'Lower',
         weight: 'weight',
         loadingChart: 'Loading candles…',
+        loadingFallback: 'slow or rate-limited feeds fall back automatically',
         drawHint: 'Drag on the chart to draw. Click the tool again to leave drawing mode.',
         zoom: 'Zoom',
         zoomIn: 'Zoom in',
@@ -339,6 +374,39 @@ window.__ModuleLoader__.load({
         modelView: 'Model view',
         quantConflict: 'Model disagrees with the quant score',
         weightShort: 'weight',
+        pane: 'Pane',
+        paneNone: 'None',
+        stTitle: 'Strategy backtest',
+        stRun: 'Run backtest',
+        stBest: 'Best',
+        stReturn: 'Return',
+        stAnnual: 'Annualised',
+        stDrawdown: 'Max drawdown',
+        stWinRate: 'Win rate',
+        stTrades: 'Fills',
+        stSharpe: 'Sharpe',
+        stEquity: 'Equity',
+        stOpenPosition: 'Open position',
+        stShowGrid: 'Draw grid levels',
+        stShowMarks: 'Show fills',
+        stStrategy: 'Strategy',
+        stGrid: 'Grid trading',
+        stMaCross: 'MA cross',
+        stRsi: 'RSI reversion',
+        stMacd: 'MACD trend',
+        stBoll: 'Bollinger reversion',
+        stBreakout: 'Range breakout',
+        stLower: 'Lower',
+        stUpper: 'Upper',
+        stGrids: 'Grids',
+        stPosition: 'Position',
+        stFast: 'Fast',
+        stSlow: 'Slow',
+        stOversold: 'Oversold',
+        stOverbought: 'Overbought',
+        stLookback: 'Breakout lookback',
+        stExitLookback: 'Exit lookback',
+        stNote: 'Backtest includes 0.03% commission and 0.05% slippage, traded in 100-share lots. Past results do not predict the future.',
         horizonHint: 'How many sessions the forecast covers; longer is less certain.',
         barsHint: 'How many candles to load at once.',
       },
@@ -703,7 +771,54 @@ window.__ModuleLoader__.load({
       }))
     }
 
-    function Chart({ data, forecast, drawings, tool, textLabel, onCommit, showMa, showBoll, showMacd, view, onView }) {
+    const PANES = [
+      { id: 'macd', label: 'MACD' },
+      { id: 'rsi', label: 'RSI' },
+      { id: 'kdj', label: 'KDJ' },
+      { id: 'cci', label: 'CCI' },
+      { id: 'wr', label: 'WR' },
+      { id: 'obv', label: 'OBV' },
+    ]
+
+    /** The sub-pane's series, vertical domain and reference lines. */
+    function paneSpec(pane, indicators) {
+      const seriesOf = values => values
+      if (!indicators) return null
+      if (pane === 'macd') {
+        const m = indicators.macd
+        return {
+          title: 'MACD',
+          kind: 'histogram',
+          histogram: m.histogram,
+          lines: [
+            { values: m.dif, color: CHART.ma5 },
+            { values: m.dea, color: CHART.ma20 },
+          ],
+          guides: [0],
+          symmetric: true,
+        }
+      }
+      if (pane === 'rsi') return { title: 'RSI14', kind: 'line', lines: [{ values: indicators.rsi, color: CHART.ma10 }], guides: [30, 50, 70], fixed: [0, 100] }
+      if (pane === 'kdj') {
+        return {
+          title: 'KDJ',
+          kind: 'line',
+          lines: [
+            { values: indicators.kdj.k, color: CHART.ma5 },
+            { values: indicators.kdj.d, color: CHART.ma20 },
+            { values: indicators.kdj.j, color: CHART.ma60 },
+          ],
+          guides: [20, 50, 80],
+          fixed: [-20, 120],
+        }
+      }
+      if (pane === 'cci') return { title: 'CCI20', kind: 'line', lines: [{ values: indicators.cci, color: CHART.ma5 }], guides: [-100, 0, 100], symmetric: true }
+      if (pane === 'wr') return { title: 'WR14', kind: 'line', lines: [{ values: indicators.wr, color: CHART.ma20 }], guides: [-80, -50, -20], fixed: [-100, 0] }
+      if (pane === 'obv') return { title: 'OBV', kind: 'line', lines: [{ values: indicators.obv, color: CHART.ma60 }], guides: [] }
+      return null
+    }
+
+    function Chart({ data, forecast, drawings, tool, textLabel, onCommit, showMa, showBoll, pane, view, onView, gridLevels = null, tradeMarks = null }) {
       const wrapRef = useRef(null)
       const width = useWidth(wrapRef)
       const [pointer, setPointer] = useState(null)
@@ -729,13 +844,14 @@ window.__ModuleLoader__.load({
 
       const margin = { left: 8, right: 64, top: 10, bottom: 20 }
       const priceH = 300
-      const volH = showMacd ? 44 : 54
-      const macdH = showMacd ? 62 : 0
+      const hasPane = Boolean(pane && pane !== 'none')
+      const volH = hasPane ? 44 : 54
+      const macdH = hasPane ? 66 : 0
       const gap = 14
       const plotW = Math.max(120, width - margin.left - margin.right)
       const volTop = margin.top + priceH + gap
-      const macdTop = volTop + volH + (showMacd ? gap : 0)
-      const totalH = margin.top + priceH + gap + volH + (showMacd ? gap + macdH : 0) + margin.bottom
+      const macdTop = volTop + volH + (hasPane ? gap : 0)
+      const totalH = margin.top + priceH + gap + volH + (hasPane ? gap + macdH : 0) + margin.bottom
       const step = plotW / total
       const bodyW = clamp(step * 0.62, 1.2, 13)
 
@@ -768,21 +884,39 @@ window.__ModuleLoader__.load({
         const indexAt = x => range.start + Math.round((x - margin.left) / step - 0.5)
         const volMax = Math.max(1, ...visible.map(candle => candle.volume || 0))
         const yVol = volume => volTop + volH - (volume / volMax) * volH * 0.94
-        const macdSeries = data?.indicators?.macd
-        let macdMax = 0
-        if (showMacd && macdSeries) {
-          for (const series of [macdSeries.dif, macdSeries.dea, macdSeries.histogram]) {
-            for (const value of series ?? []) {
-              if (Number.isFinite(value)) macdMax = Math.max(macdMax, Math.abs(value))
+        const spec = paneSpec(pane, data?.indicators)
+        let paneMin = 0
+        let paneMax = 1
+        if (spec) {
+          if (Array.isArray(spec.fixed)) {
+            [paneMin, paneMax] = spec.fixed
+          } else {
+            const values = []
+            for (const line of spec.lines ?? []) {
+              for (const value of line.values ?? []) if (Number.isFinite(value)) values.push(value)
+            }
+            for (const value of spec.histogram ?? []) if (Number.isFinite(value)) values.push(value)
+            for (const guide of spec.guides ?? []) values.push(guide)
+            if (spec.symmetric) {
+              const limit = Math.max(1, ...values.map(value => Math.abs(value)))
+              paneMin = -limit
+              paneMax = limit
+            } else if (values.length > 0) {
+              paneMin = Math.min(...values)
+              paneMax = Math.max(...values)
             }
           }
+          if (paneMax === paneMin) {
+            paneMax += 1
+            paneMin -= 1
+          }
         }
-        macdMax = macdMax || 1
-        const yMacd = value => macdTop + macdH / 2 - (value / macdMax) * (macdH / 2 - 2)
+        const paneRange = paneMax - paneMin || 1
+        const yMacd = value => macdTop + macdH - 2 - ((value - paneMin) / paneRange) * (macdH - 4)
         const indexOfDate = new Map(candles.map((candle, index) => [candle.date, index]))
         const indexOf = date => (date === undefined || date === null ? null : (indexOfDate.get(date) ?? null))
-        return { xOf, yOf, priceAt, indexAt, yVol, yMacd, indexOf, top, bottom }
-      }, [candles, visible, points, fh, showsForecast, step, margin.left, margin.top, priceH, volTop, volH, macdTop, macdH, showMacd, data, range.start, range.end])
+        return { xOf, yOf, priceAt, indexAt, yVol, yMacd, indexOf, spec, top, bottom }
+      }, [candles, visible, points, fh, showsForecast, step, margin.left, margin.top, priceH, volTop, volH, macdTop, macdH, hasPane, pane, data, range.start, range.end])
 
       const pointerPoint = useCallback((event) => {
         const element = wrapRef.current
@@ -938,7 +1072,7 @@ window.__ModuleLoader__.load({
         return h('div', { ref: wrapRef, className: 'stockai-empty' }, '—')
       }
 
-      const { xOf, yOf, yVol, yMacd, indexOf } = geometry
+      const { xOf, yOf, yVol, yMacd, indexOf, spec } = geometry
       const maSeries = data?.indicators?.ma ?? {}
       const bollSeries = data?.indicators?.boll
       const macdSeries = data?.indicators?.macd
@@ -1110,30 +1244,70 @@ window.__ModuleLoader__.load({
             }),
             h('text', { x: margin.left + 2, y: volTop + 9, fontSize: 9, fill: CHART.axis }, 'VOL'),
           ]),
-          showMacd && macdSeries ? h('g', { key: 'macd' }, [
-            h('line', {
-              x1: margin.left, y1: yMacd(0), x2: margin.left + plotW, y2: yMacd(0),
-              stroke: CHART.grid, strokeWidth: 1,
-            }),
-            ...macdSeries.histogram.slice(range.start, range.end).map((value, offset) => {
-              const index = range.start + offset
-              if (!Number.isFinite(value)) return null
-              const y = yMacd(value)
-              const zero = yMacd(0)
-              return h('rect', {
-                key: `m-${index}`,
-                x: xOf(index) - bodyW / 2,
-                y: Math.min(y, zero),
-                width: bodyW,
-                height: Math.max(0.6, Math.abs(zero - y)),
-                fill: value >= 0 ? CHART.up : CHART.down,
-                opacity: 0.6,
+          hasPane && spec ? h('g', { key: 'pane' }, [
+            ...(spec.guides ?? []).map(guide => h('line', {
+              key: `g-${guide}`,
+              x1: margin.left, y1: yMacd(guide), x2: margin.left + plotW, y2: yMacd(guide),
+              stroke: CHART.grid, strokeWidth: 1, strokeDasharray: guide === 0 || guide === 50 ? undefined : '3 3',
+            })),
+            ...(spec.kind === 'histogram'
+              ? (spec.histogram ?? []).slice(range.start, range.end).map((value, offset) => {
+                const index = range.start + offset
+                if (!Number.isFinite(value)) return null
+                const y = yMacd(value)
+                const zero = yMacd(0)
+                return h('rect', {
+                  key: `p-${index}`,
+                  x: xOf(index) - bodyW / 2,
+                  y: Math.min(y, zero),
+                  width: bodyW,
+                  height: Math.max(0.6, Math.abs(zero - y)),
+                  fill: value >= 0 ? CHART.up : CHART.down,
+                  opacity: 0.6,
+                })
               })
-            }),
-            h('path', { d: seriesPath(macdSeries.dif, xOf, yMacd, range), fill: 'none', stroke: CHART.ma5, strokeWidth: 1.1 }),
-            h('path', { d: seriesPath(macdSeries.dea, xOf, yMacd, range), fill: 'none', stroke: CHART.ma20, strokeWidth: 1.1 }),
-            h('text', { x: margin.left + 2, y: macdTop + 9, fontSize: 9, fill: CHART.axis }, 'MACD'),
+              : []),
+            ...(spec.lines ?? []).map((line, lineIndex) => h('path', {
+              key: `l-${lineIndex}`,
+              d: seriesPath(line.values, xOf, yMacd, range),
+              fill: 'none',
+              stroke: line.color,
+              strokeWidth: 1.1,
+            })),
+            h('text', { x: margin.left + 2, y: macdTop + 9, fontSize: 9, fill: CHART.axis }, spec.title),
+            ...(spec.guides ?? []).map(guide => h('text', {
+              key: `gt-${guide}`,
+              x: margin.left + plotW + 6,
+              y: yMacd(guide) + 3.5,
+              fontSize: 8.5,
+              fill: CHART.axis,
+            }, String(guide))),
           ]) : null,
+          gridLevels && gridLevels.length > 0 ? h('g', { key: 'grid-levels' }, gridLevels.map((level, index) => h('g', { key: `gl-${index}` }, [
+            h('line', {
+              x1: margin.left, y1: yOf(level), x2: margin.left + plotW, y2: yOf(level),
+              stroke: 'rgba(56,189,248,.45)', strokeWidth: 1, strokeDasharray: '2 4',
+            }),
+            h('text', {
+              x: margin.left + plotW - 4, y: yOf(level) - 2, fontSize: 8.5,
+              fill: 'rgba(56,189,248,.95)', textAnchor: 'end',
+            }, nf(level, 2)),
+          ]))) : null,
+          tradeMarks && tradeMarks.length > 0 ? h('g', { key: 'trade-marks' }, tradeMarks.map((mark, index) => {
+            const markIndex = geometry.indexOf(mark.date)
+            if (markIndex === null || markIndex < range.start || markIndex >= range.end) return null
+            const x = xOf(markIndex)
+            const y = yOf(mark.price)
+            const buy = mark.side === 'buy'
+            return h('path', {
+              key: `tm-${index}`,
+              d: buy
+                ? `M${x - 4} ${y + 9} L${x + 4} ${y + 9} L${x} ${y + 2} Z`
+                : `M${x - 4} ${y - 9} L${x + 4} ${y - 9} L${x} ${y - 2} Z`,
+              fill: buy ? CHART.up : CHART.down,
+              opacity: 0.9,
+            })
+          })) : null,
           fh > 0 && showsForecast ? h('g', { key: 'forecast' }, [
             h('line', {
               x1: xOf(n - 1) + step / 2, y1: margin.top, x2: xOf(n - 1) + step / 2, y2: volTop + volH,
@@ -1752,6 +1926,138 @@ window.__ModuleLoader__.load({
       ]))
     }
 
+    // ------------------------------------------------------------------ strategies
+    const pct = (value) => (value === null || value === undefined || Number.isNaN(Number(value)) ? '—' : `${(Number(value) * 100).toFixed(1)}%`)
+    const signed = (value) => (value === null || value === undefined ? '—' : `${value > 0 ? '+' : ''}${pct(value)}`)
+
+    /** Equity curve of one backtest, normalised to the starting capital. */
+    function EquitySpark({ curve, width = 300, height = 72 }) {
+      if (!curve || curve.length < 2) return null
+      const values = curve.map(point => point.equity)
+      const min = Math.min(...values)
+      const max = Math.max(...values)
+      const span = max - min || 1
+      const x = index => 2 + (index / (curve.length - 1)) * (width - 4)
+      const y = value => height - 6 - ((value - min) / span) * (height - 12)
+      const path = curve.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)} ${y(point.equity).toFixed(1)}`).join(' ')
+      const start = values[0]
+      const up = values.at(-1) >= start
+      return h('svg', { width: '100%', viewBox: `0 0 ${width} ${height}`, style: { display: 'block' }, role: 'img', 'aria-label': 'equity curve' }, [
+        h('line', { key: 'base', x1: 2, y1: y(start), x2: width - 2, y2: y(start), stroke: 'var(--dsw-alias-border-l2,#d1d5db)', strokeDasharray: '3 3' }),
+        h('path', { key: 'curve', d: path, fill: 'none', stroke: up ? CHART.up : CHART.down, strokeWidth: 1.6 }),
+      ])
+    }
+
+    function StrategyPanel(props) {
+      const {
+        backtest, running, strategyId, params, onStrategy, onParam, onRun, t,
+        showGrid, showMarks, onToggleGrid, onToggleMarks, gridRange,
+      } = props
+      const results = backtest?.run?.results ?? []
+      const selected = backtest?.selected ?? results.find(result => result.id === strategyId) ?? null
+      const strategies = [
+        ['grid', t('stGrid')], ['maCross', t('stMaCross')], ['rsiReversion', t('stRsi')],
+        ['macdTrend', t('stMacd')], ['bollReversion', t('stBoll')], ['breakout', t('stBreakout')],
+      ]
+
+      const numberInput = (key, label, extra = {}) => h('label', { key, className: 'stockai-field', style: { gap: 4 } }, [
+        h('span', { key: 'l', className: 'stockai-label' }, label),
+        h('input', {
+          key: 'i', className: 'stockai-input', type: 'number', style: { width: 84 },
+          value: params[key] ?? '', onChange: event => onParam(key, event.target.value), ...extra,
+        }),
+      ])
+
+      const paramRow = strategyId === 'grid'
+        ? [
+          numberInput('lower', t('stLower'), { step: '0.01', placeholder: String(gridRange?.lower ?? '') }),
+          numberInput('upper', t('stUpper'), { step: '0.01', placeholder: String(gridRange?.upper ?? '') }),
+          numberInput('grids', t('stGrids'), { step: '1', min: '3', max: '40' }),
+          numberInput('position', t('stPosition'), { step: '0.1', min: '0.1', max: '1' }),
+        ]
+        : strategyId === 'maCross'
+          ? [numberInput('fast', t('stFast'), { step: '1', min: '2' }), numberInput('slow', t('stSlow'), { step: '1', min: '3' })]
+          : strategyId === 'rsiReversion'
+            ? [numberInput('oversold', t('stOversold'), { step: '1', min: '5', max: '45' }), numberInput('overbought', t('stOverbought'), { step: '1', min: '55', max: '95' })]
+            : strategyId === 'breakout'
+              ? [numberInput('lookback', t('stLookback'), { step: '1', min: '5' }), numberInput('exitLookback', t('stExitLookback'), { step: '1', min: '2' })]
+              : []
+
+      const metrics = selected?.metrics
+      return h('div', { className: 'stockai-card' }, [
+        h('div', { key: 'head', className: 'stockai-card-head' }, [
+          h('span', { key: 't', className: 'stockai-card-title' }, t('stTitle')),
+          h('div', { key: 'a', className: 'stockai-row', style: { gap: 8 } }, [
+            backtest?.run?.regime
+              ? h('span', { key: 'r', className: 'stockai-chip', title: backtest.run.regime.detail }, `${backtest.run.regime.label}`)
+              : null,
+            backtest?.run?.best ? h('span', { key: 'b', className: 'stockai-chip' }, `${t('stBest')}：${strategies.find(item => item[0] === backtest.run.best)?.[1] ?? backtest.run.best}`) : null,
+            h('button', {
+              key: 'run', className: 'stockai-btn', disabled: running, onClick: onRun,
+            }, running ? h('span', { key: 's', className: 'stockai-spinner' }) : t('stRun')),
+          ]),
+        ]),
+        h('div', { key: 'body', className: 'stockai-card-pad', style: { display: 'flex', flexDirection: 'column', gap: 10 } }, [
+          h('div', { key: 'controls', className: 'stockai-row', style: { gap: 8 } }, [
+            h('select', {
+              key: 'sel', className: 'stockai-select', value: strategyId,
+              onChange: event => onStrategy(event.target.value),
+            }, strategies.map(([id, label]) => h('option', { key: id, value: id }, label))),
+            ...paramRow,
+          ]),
+          selected?.error ? h('div', { key: 'err', className: 'stockai-error' }, selected.error) : null,
+          metrics ? h('div', { key: 'metrics', className: 'stockai-kv' }, [
+            [t('stReturn'), signed(metrics.totalReturn), metrics.totalReturn >= 0 ? 'stockai-up' : 'stockai-down'],
+            [t('stAnnual'), signed(metrics.annualizedReturn), metrics.annualizedReturn >= 0 ? 'stockai-up' : 'stockai-down'],
+            [t('stDrawdown'), pct(metrics.maxDrawdown), 'stockai-down'],
+            [t('stWinRate'), metrics.winRate === null ? '—' : pct(metrics.winRate), ''],
+            [t('stTrades'), String(metrics.trades), ''],
+            [t('stSharpe'), metrics.sharpe === null ? '—' : String(metrics.sharpe), ''],
+          ].map(([label, value, cls]) => h('div', { key: label, className: 'stockai-kv-item' }, [
+            h('div', { key: 'k', className: 'stockai-kv-key' }, label),
+            h('div', { key: 'v', className: `stockai-kv-value ${cls}` }, value),
+          ]))) : null,
+          selected?.equityCurve?.length ? h('div', { key: 'eq' }, [
+            h('div', { key: 'l', className: 'stockai-small' }, t('stEquity')),
+            h(EquitySpark, { key: 's', curve: selected.equityCurve }),
+          ]) : null,
+          selected?.id === 'grid' && selected.openPosition
+            ? h('div', { key: 'open', className: 'stockai-small' }, `${t('stOpenPosition')}：${selected.openPosition.shares} 股`)
+            : null,
+          h('div', { key: 'toggles', className: 'stockai-row', style: { gap: 12 } }, [
+            h('label', { key: 'g', className: 'stockai-switch' }, [
+              h('input', { key: 'i', type: 'checkbox', checked: showGrid, onChange: onToggleGrid }),
+              h('span', { key: 's' }, t('stShowGrid')),
+            ]),
+            h('label', { key: 'm', className: 'stockai-switch' }, [
+              h('input', { key: 'i', type: 'checkbox', checked: showMarks, onChange: onToggleMarks }),
+              h('span', { key: 's' }, t('stShowMarks')),
+            ]),
+          ]),
+          results.length > 0 ? h('div', { key: 'table', style: { overflowX: 'auto' } }, h('table', { className: 'stockai-table' }, [
+            h('thead', { key: 'h' }, h('tr', null, [
+              h('th', { key: 'n' }, t('stStrategy')),
+              h('th', { key: 'r' }, t('stReturn')),
+              h('th', { key: 'd' }, t('stDrawdown')),
+              h('th', { key: 'w' }, t('stWinRate')),
+              h('th', { key: 't' }, t('stTrades')),
+            ])),
+            h('tbody', { key: 'b' }, results.map(result => h('tr', {
+              key: result.id,
+              style: result.id === strategyId ? { background: 'var(--dsw-alias-bg-layer-2,rgba(0,0,0,.04))' } : undefined,
+            }, [
+              h('td', { key: 'n' }, result.label),
+              h('td', { key: 'r', className: `stockai-mono ${(result.metrics?.totalReturn ?? 0) >= 0 ? 'stockai-up' : 'stockai-down'}` }, result.metrics ? signed(result.metrics.totalReturn) : (result.error ?? '—')),
+              h('td', { key: 'd', className: 'stockai-mono' }, result.metrics ? pct(result.metrics.maxDrawdown) : '—'),
+              h('td', { key: 'w', className: 'stockai-mono' }, result.metrics?.winRate === null || result.metrics?.winRate === undefined ? '—' : pct(result.metrics.winRate)),
+              h('td', { key: 't', className: 'stockai-mono' }, result.metrics ? String(result.metrics.trades) : '—'),
+            ]))),
+          ])) : null,
+          h('div', { key: 'note', className: 'stockai-small' }, t('stNote')),
+        ]),
+      ])
+    }
+
     // ------------------------------------------------------------------ page
     function StockPage(props) {
       const t = useCallback((key) => {
@@ -1777,6 +2083,13 @@ window.__ModuleLoader__.load({
       const [showMacd, setShowMacd] = usePersistentState('stockAI.showMacd', true)
       const [ai, setAi] = useState({ status: 'idle', stage: '', reasoning: '', content: '', analysis: null, warnings: [], error: '' })
       const [view, setView] = useState(null)
+      const [pane, setPane] = usePersistentState('stockAI.pane', 'macd')
+      const [strategyId, setStrategyId] = usePersistentState('stockAI.strategy', 'grid')
+      const [strategyParams, setStrategyParams] = useState({})
+      const [backtest, setBacktest] = useState(null)
+      const [btRunning, setBtRunning] = useState(false)
+      const [showGrid, setShowGrid] = usePersistentState('stockAI.showGrid', true)
+      const [showMarks, setShowMarks] = usePersistentState('stockAI.showMarks', true)
       const [drawings, setDrawings] = useState([])
       const abortRef = useRef(null)
 
@@ -1821,8 +2134,38 @@ window.__ModuleLoader__.load({
         }
       }, [activeSymbol, market, period])
 
+      const requestBacktest = useCallback(async (symbol, strategy, params) => {
+        const target = String(symbol ?? '').trim()
+        if (!target) return
+        setBtRunning(true)
+        try {
+          const result = await request('/backtest', {
+            method: 'POST',
+            body: {
+              symbol: target,
+              market,
+              period,
+              bars: settings?.analysis?.bars ?? 240,
+              strategy,
+              params,
+            },
+          })
+          setBacktest(result)
+          // Show the effective parameters, not empty boxes: the host fills the
+          // grid bounds from the recent range when the page does not supply them.
+          if (result?.selected?.params) {
+            setStrategyParams(current => (Object.keys(current).length > 0 ? current : { ...result.selected.params }))
+          }
+          return result
+        } catch (failure) {
+          setBacktest({ error: failure.message })
+        } finally {
+          setBtRunning(false)
+        }
+      }, [market, period, settings])
+
       useEffect(() => {
-        void load(activeSymbol, { resetAi: true })
+        void load(activeSymbol, { resetAi: true }).then(() => requestBacktest(activeSymbol, strategyId, strategyParams))
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [market, period])
 
@@ -1919,6 +2262,20 @@ window.__ModuleLoader__.load({
 
       const toggleTool = (next) => setTool(current => (current === next ? 'none' : next))
 
+      const changeStrategy = (next) => {
+        setStrategyId(next)
+        setStrategyParams({})
+        void requestBacktest(activeSymbol, next, {})
+      }
+      const changeStrategyParam = (key, value) => {
+        const next = { ...strategyParams, [key]: value === '' ? undefined : Number(value) }
+        setStrategyParams(next)
+        if (next[key] === undefined) delete next[key]
+      }
+      const rerunBacktest = () => {
+        void requestBacktest(activeSymbol, strategyId, strategyParams)
+      }
+
       const toolButton = (id, label) => h('button', {
         key: id,
         className: 'stockai-btn stockai-btn-tool',
@@ -1932,7 +2289,13 @@ window.__ModuleLoader__.load({
           h('span', { key: 'label', className: 'stockai-label' }, t('overlays')),
           h('button', { key: 'ma', className: 'stockai-btn stockai-btn-tool', 'data-active': showMa, 'aria-pressed': showMa, onClick: () => setShowMa(!showMa) }, t('ma')),
           h('button', { key: 'boll', className: 'stockai-btn stockai-btn-tool', 'data-active': showBoll, 'aria-pressed': showBoll, onClick: () => setShowBoll(!showBoll) }, t('boll')),
-          h('button', { key: 'macd', className: 'stockai-btn stockai-btn-tool', 'data-active': showMacd, 'aria-pressed': showMacd, onClick: () => setShowMacd(!showMacd) }, t('macd')),
+          h('label', { key: 'pane', className: 'stockai-field', style: { gap: 4 } }, [
+            h('span', { key: 'l', className: 'stockai-label' }, t('pane')),
+            h('select', {
+              key: 's', className: 'stockai-select', style: { height: 28 }, value: pane,
+              onChange: event => setPane(event.target.value),
+            }, [{ id: 'none', label: t('paneNone') }, ...PANES].map(item => h('option', { key: item.id, value: item.id }, item.label))),
+          ]),
         ]),
         h('div', { key: 'draw', className: 'stockai-toolgroup' }, [
           h('span', { key: 'label', className: 'stockai-label' }, t('drawTools')),
@@ -2058,6 +2421,9 @@ window.__ModuleLoader__.load({
               h('div', { key: 'chart', className: 'stockai-card' }, [
                 toolbar,
                 toolHint,
+                loading && !kline
+                  ? h('div', { key: 'loading', className: 'stockai-empty' }, `${t('loadingChart')}（${t('loadingFallback')}）`)
+                  : null,
                 h(Chart, {
                   key: 'canvas',
                   data: chartData,
@@ -2068,9 +2434,11 @@ window.__ModuleLoader__.load({
                   onCommit: commitDrawing,
                   showMa,
                   showBoll,
-                  showMacd,
+                  pane,
                   view,
                   onView: setView,
+                  gridLevels: showGrid && backtest?.selected?.id === 'grid' ? backtest.selected.levels : null,
+                  tradeMarks: showMarks ? (backtest?.selected?.trades ?? null) : null,
                 }),
                 h('div', { key: 'legend', className: 'stockai-legend' }, [
                   h('span', { key: 'up' }, h('i', { className: 'stockai-legend-dot', style: { background: CHART.up } }), '涨'),
@@ -2093,6 +2461,22 @@ window.__ModuleLoader__.load({
                 : notes.length > 0
                   ? h('div', { key: 'notes', className: 'stockai-note stockai-note-clamp', title: notes.join('\n') }, notes.join('　|　'))
                   : null,
+              h(StrategyPanel, {
+                key: 'strategies',
+                backtest,
+                running: btRunning,
+                strategyId,
+                params: strategyParams,
+                onStrategy: changeStrategy,
+                onParam: changeStrategyParam,
+                onRun: rerunBacktest,
+                t,
+                showGrid,
+                showMarks,
+                onToggleGrid: () => setShowGrid(!showGrid),
+                onToggleMarks: () => setShowMarks(!showMarks),
+                gridRange: backtest?.gridRange,
+              }),
               h('div', { key: 'data', className: 'stockai-card' }, [
                 h('div', { key: 'tabs', className: 'stockai-tabs' }, [
                   ['financials', t('financials')], ['news', t('news')], ['indicators', t('indicators')],
@@ -2161,7 +2545,7 @@ window.__ModuleLoader__.load({
        * browser. The loader only reads `inject` and `apply`.
        */
       __internals: {
-        StockPage, Chart, InsightPanel, ReasoningPanel, FinancialsTable, NewsList, IndicatorsPanel, SettingsDialog,
+        StockPage, Chart, InsightPanel, ReasoningPanel, FinancialsTable, NewsList, IndicatorsPanel, SettingsDialog, StrategyPanel,
         DICT, shiftBusinessDays,
       },
       apply(ctx) {
