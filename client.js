@@ -213,6 +213,17 @@ window.__ModuleLoader__.load({
         stLookback: '突破回看',
         stExitLookback: '离场回看',
         stNote: '回测含 0.03% 佣金与 0.05% 滑点，按 A 股 100 股整手成交；历史结果不代表未来。网格与规则参数可直接改后重跑。',
+        sigTitle: '策略买卖建议',
+        sigLocalNote: '权重只在本机计算，不进入 AI 分析，也不改变 AI 的置信度',
+        sigBuy: '买入',
+        sigSell: '卖出',
+        sigHold: '观望',
+        sigScore: '加权分',
+        sigWeight: '权重',
+        sigContrib: '贡献',
+        sigTrigger: '触发价',
+        sigReset: '恢复默认',
+        sigFoot: '「观望」的策略仍计入分母：没触发的规则会稀释结论，而不是被忽略。权重按你自己的偏好设置。',
         horizonHint: '预测路径覆盖的交易日数，越长越不确定。',
         barsHint: '一次加载多少根 K 线，越多越慢。',
       },
@@ -407,6 +418,17 @@ window.__ModuleLoader__.load({
         stLookback: 'Breakout lookback',
         stExitLookback: 'Exit lookback',
         stNote: 'Backtest includes 0.03% commission and 0.05% slippage, traded in 100-share lots. Past results do not predict the future.',
+        sigTitle: 'Strategy signals',
+        sigLocalNote: 'Weights are computed on this machine only: they never reach the AI or its confidence',
+        sigBuy: 'Buy',
+        sigSell: 'Sell',
+        sigHold: 'Wait',
+        sigScore: 'Score',
+        sigWeight: 'Weight',
+        sigContrib: 'Contribution',
+        sigTrigger: 'Trigger',
+        sigReset: 'Reset',
+        sigFoot: 'A waiting rule still counts in the denominator: an untriggered strategy dilutes the verdict instead of disappearing. Set the weights to your own preference.',
         horizonHint: 'How many sessions the forecast covers; longer is less certain.',
         barsHint: 'How many candles to load at once.',
       },
@@ -608,6 +630,9 @@ window.__ModuleLoader__.load({
 .stockai-reason:last-child{border-bottom:none}
 .stockai-reason-title{font-weight:600;font-size:12.5px;display:flex;gap:6px;align-items:baseline}
 .stockai-reason-detail{color:var(--dsw-alias-label-secondary,#4b5563);font-size:12px;margin-top:3px}
+.stockai-signal{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px dashed var(--dsw-alias-border-l1,#e5e7eb)}
+.stockai-signal:last-of-type{border-bottom:none}
+.stockai-signal-main{flex:1;min-width:0}
 .stockai-method{display:grid;grid-template-columns:76px 46px 1fr 36px;gap:8px;align-items:center;padding:3px 0;font-size:11.5px}
 .stockai-method-label{color:var(--dsw-alias-label-secondary,#4b5563);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stockai-method-score{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
@@ -2058,6 +2083,92 @@ window.__ModuleLoader__.load({
       ])
     }
 
+    // ------------------------------------------------------------------ signals
+    /**
+     * Weighted aggregate of the per-strategy signals.
+     *
+     * Deliberately computed in the browser: these weights are the user's own
+     * preference layer and never travel to the Host, so they cannot reach the
+     * model prompt or change the AI's fused confidence.
+     */
+    function aggregateSignalsLocal(signals, weights) {
+      const list = Array.isArray(signals) ? signals : []
+      const weightOf = signal => clamp(Number(weights?.[signal.id] ?? 0) || 0, 0, 100)
+      const total = list.reduce((sum, signal) => sum + weightOf(signal), 0)
+      const score = total > 0
+        ? list.reduce((sum, signal) => sum + weightOf(signal) * signal.direction * signal.strength, 0) / total
+        : 0
+      return {
+        score,
+        total,
+        side: score >= 0.25 ? 'buy' : score <= -0.25 ? 'sell' : 'hold',
+        buyCount: list.filter(signal => signal.side === 'buy').length,
+        sellCount: list.filter(signal => signal.side === 'sell').length,
+        holdCount: list.filter(signal => signal.side === 'hold').length,
+      }
+    }
+
+    function SignalBadge({ side, t, small = false }) {
+      const label = side === 'buy' ? t('sigBuy') : side === 'sell' ? t('sigSell') : t('sigHold')
+      const tone = side === 'buy'
+        ? { color: '#e5484d', background: 'rgba(229,72,77,.12)', border: '1px solid rgba(229,72,77,.4)' }
+        : side === 'sell'
+          ? { color: '#2e9e6b', background: 'rgba(46,158,107,.12)', border: '1px solid rgba(46,158,107,.4)' }
+          : { color: 'var(--dsw-alias-label-secondary,#4b5563)', background: 'var(--dsw-alias-bg-layer-2,rgba(0,0,0,.04))', border: '1px solid var(--dsw-alias-border-l2,#d1d5db)' }
+      return h('span', {
+        className: 'stockai-badge',
+        style: { ...tone, height: small ? 20 : 26, fontSize: small ? 11 : 13, padding: small ? '0 8px' : '0 12px' },
+      }, label)
+    }
+
+    function SignalPanel({ signals, weights, onWeight, onReset, t }) {
+      if (!Array.isArray(signals) || signals.length === 0) return null
+      const aggregate = aggregateSignalsLocal(signals, weights)
+      return h('div', { className: 'stockai-card' }, [
+        h('div', { key: 'head', className: 'stockai-card-head' }, [
+          h('div', { key: 'l' }, [
+            h('span', { key: 't', className: 'stockai-card-title' }, t('sigTitle')),
+            h('div', { key: 'n', className: 'stockai-small' }, t('sigLocalNote')),
+          ]),
+          h('div', { key: 'r', className: 'stockai-row', style: { gap: 8 } }, [
+            h(SignalBadge, { key: 'b', side: aggregate.side, t }),
+            h('span', { key: 's', className: 'stockai-small stockai-mono' }, `${t('sigScore')} ${aggregate.score > 0 ? '+' : ''}${aggregate.score.toFixed(2)}`),
+            h('button', { key: 'reset', className: 'stockai-btn stockai-btn-ghost', onClick: onReset }, t('sigReset')),
+          ]),
+        ]),
+        h('div', { key: 'body', className: 'stockai-card-pad', style: { display: 'flex', flexDirection: 'column', gap: 6 } }, [
+          h('div', { key: 'counts', className: 'stockai-small' },
+            `${t('sigBuy')} ${aggregate.buyCount} · ${t('sigSell')} ${aggregate.sellCount} · ${t('sigHold')} ${aggregate.holdCount}`),
+          ...signals.map(signal => {
+            const weight = Number(weights?.[signal.id] ?? 0) || 0
+            const contribution = aggregate.total > 0 ? (weight * signal.direction * signal.strength) / aggregate.total : 0
+            return h('div', { key: signal.id, className: 'stockai-signal' }, [
+              h('div', { key: 'l', className: 'stockai-signal-main' }, [
+                h('div', { key: 'top', className: 'stockai-row', style: { gap: 8 } }, [
+                  h('span', { key: 'n', style: { fontWeight: 600, fontSize: 12.5 } }, signal.label),
+                  h(SignalBadge, { key: 'b', side: signal.side, t, small: true }),
+                  signal.trigger !== null && signal.trigger !== undefined
+                    ? h('span', { key: 'p', className: 'stockai-chip' }, `${t('sigTrigger')} ${nf(signal.trigger)}`)
+                    : null,
+                  h('span', { key: 'c', className: 'stockai-small stockai-mono' }, `${t('sigContrib')} ${contribution >= 0 ? '+' : ''}${contribution.toFixed(2)}`),
+                ]),
+                h('div', { key: 'd', className: 'stockai-small', style: { marginTop: 2 } }, signal.detail),
+              ]),
+              h('label', { key: 'w', className: 'stockai-field', style: { gap: 4, flex: '0 0 96px', justifyContent: 'flex-end' } }, [
+                h('span', { key: 'l', className: 'stockai-label' }, t('sigWeight')),
+                h('input', {
+                  key: 'i', className: 'stockai-input', type: 'number', min: '0', max: '100', step: '5',
+                  style: { width: 58 }, value: weight,
+                  onChange: event => onWeight(signal.id, event.target.value),
+                }),
+              ]),
+            ])
+          }),
+          h('div', { key: 'foot', className: 'stockai-small' }, t('sigFoot')),
+        ]),
+      ])
+    }
+
     // ------------------------------------------------------------------ page
     function StockPage(props) {
       const t = useCallback((key) => {
@@ -2090,6 +2201,7 @@ window.__ModuleLoader__.load({
       const [btRunning, setBtRunning] = useState(false)
       const [showGrid, setShowGrid] = usePersistentState('stockAI.showGrid', true)
       const [showMarks, setShowMarks] = usePersistentState('stockAI.showMarks', true)
+      const [signalWeights, setSignalWeights] = usePersistentState('stockAI.signalWeights', {})
       const [drawings, setDrawings] = useState([])
       const abortRef = useRef(null)
 
@@ -2261,6 +2373,13 @@ window.__ModuleLoader__.load({
       }
 
       const toggleTool = (next) => setTool(current => (current === next ? 'none' : next))
+
+      const effectiveWeights = { ...(backtest?.defaultWeights ?? {}), ...signalWeights }
+      const setWeight = (id, value) => {
+        const numeric = Math.max(0, Math.min(100, Number(value) || 0))
+        setSignalWeights({ ...signalWeights, [id]: numeric })
+      }
+      const resetWeights = () => setSignalWeights({})
 
       const changeStrategy = (next) => {
         setStrategyId(next)
@@ -2477,6 +2596,14 @@ window.__ModuleLoader__.load({
                 onToggleMarks: () => setShowMarks(!showMarks),
                 gridRange: backtest?.gridRange,
               }),
+              h(SignalPanel, {
+                key: 'signals',
+                signals: backtest?.signals,
+                weights: effectiveWeights,
+                onWeight: setWeight,
+                onReset: resetWeights,
+                t,
+              }),
               h('div', { key: 'data', className: 'stockai-card' }, [
                 h('div', { key: 'tabs', className: 'stockai-tabs' }, [
                   ['financials', t('financials')], ['news', t('news')], ['indicators', t('indicators')],
@@ -2545,7 +2672,7 @@ window.__ModuleLoader__.load({
        * browser. The loader only reads `inject` and `apply`.
        */
       __internals: {
-        StockPage, Chart, InsightPanel, ReasoningPanel, FinancialsTable, NewsList, IndicatorsPanel, SettingsDialog, StrategyPanel,
+        StockPage, Chart, InsightPanel, ReasoningPanel, FinancialsTable, NewsList, IndicatorsPanel, SettingsDialog, StrategyPanel, SignalPanel, aggregateSignalsLocal,
         DICT, shiftBusinessDays,
       },
       apply(ctx) {
