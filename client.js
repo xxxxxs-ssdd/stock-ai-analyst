@@ -93,6 +93,7 @@ window.__ModuleLoader__.load({
         dataSourceLabel: '默认数据源',
         dataSourceAkshare: 'AKShare（默认）',
         dataSourceHttp: '东方财富直连（无需 Python）',
+        dataSourceBaostock: 'BaoStock（A 股日线，免费无需 Key）',
         dataSourceDemo: '示例数据（离线演示）',
         dataSourceCustom: '自定义券商 / 数据源（自备 API 与证书）',
         customTitle: '自定义券商数据源（可选）',
@@ -120,6 +121,8 @@ window.__ModuleLoader__.load({
         pythonPathHint: '留空则自动查找 python / python3 / py',
         aksharePath: 'AKShare 所在目录（PYTHONPATH）',
         aksharePathHint: '例如用 pip install --target 安装到某个目录后填这里',
+        baostockPath: 'BaoStock 所在目录（可选）',
+        baostockPathHint: '留空表示与 AKShare 使用同一个目录',
         baseUrl: '模型接口地址',
         apiKey: 'API Key',
         apiKeyHint: '留空表示不修改已保存的 Key',
@@ -298,6 +301,7 @@ window.__ModuleLoader__.load({
         dataSourceLabel: 'Default data source',
         dataSourceAkshare: 'AKShare (default)',
         dataSourceHttp: 'Eastmoney direct (no Python)',
+        dataSourceBaostock: 'BaoStock (A-share daily, free, no key)',
         dataSourceDemo: 'Sample data (offline demo)',
         dataSourceCustom: 'Custom broker / vendor (your API and certificate)',
         customTitle: 'Custom broker source (optional)',
@@ -325,6 +329,8 @@ window.__ModuleLoader__.load({
         pythonPathHint: 'Empty means look for python / python3 / py',
         aksharePath: 'AKShare directory (PYTHONPATH)',
         aksharePathHint: 'e.g. a directory you installed into with pip install --target',
+        baostockPath: 'BaoStock directory (optional)',
+        baostockPathHint: 'Empty means reuse the AKShare directory',
         baseUrl: 'Model endpoint',
         apiKey: 'API key',
         apiKeyHint: 'Empty keeps the saved key',
@@ -1670,6 +1676,7 @@ window.__ModuleLoader__.load({
         dataSource: initial?.dataSource ?? 'akshare',
         pythonPath: initial?.pythonPath ?? '',
         aksharePath: initial?.aksharePath ?? '',
+        baostockPath: initial?.baostockPath ?? '',
         demoFallback: initial?.demoFallback !== false,
         baseUrl: initial?.llm?.baseUrl ?? '',
         model: initial?.llm?.model ?? '',
@@ -1727,6 +1734,7 @@ window.__ModuleLoader__.load({
             dataSource: form.dataSource,
             pythonPath: form.pythonPath,
             aksharePath: form.aksharePath,
+            baostockPath: form.baostockPath,
             demoFallback: form.demoFallback,
             llm: {
               baseUrl: form.baseUrl,
@@ -1767,7 +1775,7 @@ window.__ModuleLoader__.load({
           const result = await request('/settings/test', { method: 'POST', body: { target } })
           if (result.ok) {
             const label = target === 'python'
-              ? `AKShare ${result.python?.version ?? ''}`
+              ? `AKShare ${result.python?.ok ? result.python.version ?? '' : '未就绪'} / BaoStock ${result.baostock?.ok ? result.baostock.version ?? '' : '未就绪'}`
               : target === 'custom'
                 ? `${t('customProbeOk')} ${result.custom?.count ?? 0} 根（${result.custom?.first?.date ?? '—'} ~ ${result.custom?.last?.date ?? '—'}）`
                 : `${result.llm?.model ?? ''} ${result.llm?.text ?? ''}`
@@ -1807,6 +1815,7 @@ window.__ModuleLoader__.load({
           }, [
             h('option', { key: 'a', value: 'akshare' }, t('dataSourceAkshare')),
             h('option', { key: 'h', value: 'http' }, t('dataSourceHttp')),
+            h('option', { key: 'b', value: 'baostock' }, t('dataSourceBaostock')),
             h('option', { key: 'd', value: 'demo' }, t('dataSourceDemo')),
             h('option', { key: 'c', value: 'custom' }, t('dataSourceCustom')),
           ])),
@@ -1818,6 +1827,10 @@ window.__ModuleLoader__.load({
             key: 'ak', className: 'stockai-input', value: form.aksharePath, placeholder: 'D:\\pylibs', title: form.aksharePath,
             onChange: event => update('aksharePath', event.target.value),
           }), t('aksharePathHint')),
+          fieldRow(t('baostockPath'), h('input', {
+            key: 'bk', className: 'stockai-input', value: form.baostockPath, placeholder: t('baostockPathHint'), title: form.baostockPath,
+            onChange: event => update('baostockPath', event.target.value),
+          }), t('baostockPathHint')),
           fieldRow(t('baseUrl'), h('input', {
             key: 'bu', className: 'stockai-input', value: form.baseUrl, placeholder: 'https://api.deepseek.com',
             onChange: event => update('baseUrl', event.target.value),

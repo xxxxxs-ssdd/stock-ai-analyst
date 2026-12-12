@@ -17,6 +17,7 @@
 import { clearCache } from './lib/market.js'
 import { computeIndicators, supportResistance } from './lib/indicators.js'
 import { disposeBridges } from './lib/providers/akshare.js'
+import { disposeBaostockBridges } from './lib/providers/baostock.js'
 import { getKline } from './lib/market.js'
 import { analyzeForTool, registerHttp } from './lib/routes.js'
 import { load } from './lib/settings.js'
@@ -137,6 +138,7 @@ export function apply(ctx) {
     return () => {
       disposeRoutes()
       disposeBridges()
+      disposeBaostockBridges()
       clearCache()
     }
   }, 'stock-ai-analyst: http routes')

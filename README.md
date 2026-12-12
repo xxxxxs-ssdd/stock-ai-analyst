@@ -2,7 +2,7 @@
 
 一个 **DeepSeek Harness 插件**，在 Web GUI 里加一个独立的股票分析页面：K 线、技术指标、财报、新闻、手绘分析线、AI 趋势判断与原因阐释，以及能直接画在图表上的预测路径。
 
-- **数据**：默认走 **AKShare**（A 股 / 港股 / 美股），可切换到东方财富直连（不需要 Python），或离线示例数据。
+- **数据**：默认走 **AKShare**，也可切到 **BaoStock**（A 股日线，免费无需 Key）、东方财富直连（不需要 Python）、自定义券商接口，或离线示例数据。
 - **模型**：用**你自己的** OpenAI 兼容 API（DeepSeek、OpenAI、Moonshot、通义、Ollama、各类网关均可），Key 只存在本机。
 - **界面**：自带页面与侧栏入口，不是聊天里的装饰；图表是插件自己用 SVG 画的，没有图表库依赖。
 - **画图**：趋势线、水平线、区间、斐波那契、文字标注，画完会随分析一起交给模型，也会保存在本机。
@@ -147,13 +147,13 @@ $DSH_HOME/stock-ai-analyst/settings.json      # 默认位置（Windows 通常是
 $STOCK_AI_HOME/stock-ai-analyst/settings.json # 设置了 STOCK_AI_HOME 时
 ```
 
-### 1. AKShare（默认数据源）
+### 1. AKShare / BaoStock（默认数据源）
 
 插件通过一个常驻的 Python 子进程调用 AKShare，协议是逐行 JSON（`python/akshare_bridge.py`）。
 
 | 设置项 | 说明 |
 | --- | --- |
-| 默认数据源 | `AKShare（默认）` / `东方财富直连（无需 Python）` / `示例数据（离线演示）` / `自定义券商数据源` |
+| 默认数据源 | `AKShare（默认）` / `BaoStock` / `东方财富直连（无需 Python）` / `示例数据（离线演示）` / `自定义券商数据源` |
 | Python 解释器路径 | 留空自动找 `python` / `python3` / `py`；也可以填绝对路径，如 `D:\Python312\python.exe` |
 | AKShare 所在目录 | 用 `pip install --target` 安装到非默认位置时，把那个目录填在这里（会加到 `PYTHONPATH`） |
 
@@ -173,7 +173,18 @@ $STOCK_AI_HOME/stock-ai-analyst/settings.json # 设置了 STOCK_AI_HOME 时
 
 「测试自定义源」会真发一次请求并回报解析到的 K 线区间。Token 只写在本机设置文件里，接口返回时永远是掩码。
 
-「测试 Python」按钮会启动一次子进程并回报 AKShare 版本，用来确认路径配对。AKShare 的函数名在版本间会变（例如 `stock_zh_a_hist` → `stock_zh_a_hist_em`），桥接脚本对每个能力都维护了别名列表。
+**BaoStock** 是另一条 A 股数据通路，免费、无需 Key：
+
+```bash
+pip install baostock
+```
+
+- 覆盖沪深京 A 股的日/周/月/分钟 K 线与季度财务（ROE、EPS、毛利率、资产负债率、同比等），**没有新闻、也没有盘中实时价**（只有收盘）。
+- 选它时新闻会自动改用 AKShare / 东方财富；港美股不支持，会继续走其他数据源。
+- **调用有预算**：一次请求最多 8 次查询，重复季度走进程内缓存，避免把免费额度烧穿。
+- 「BaoStock 所在目录」留空表示与 AKShare 共用同一个目录。
+
+「测试 Python」按钮会启动子进程并**同时回报 AKShare 与 BaoStock 的版本**，用来确认路径配对。AKShare 的函数名在版本间会变（例如 `stock_zh_a_hist` → `stock_zh_a_hist_em`），桥接脚本对每个能力都维护了别名列表。
 
 也可以先用命令行验证：
 
@@ -244,7 +255,7 @@ Harness Host（index.js）
    ├─ lib/ensemble.js   七方法量化融合（权重、一致度、置信度）
   ├─ lib/strategies.js 网格与五种规则策略的回测引擎（含费用、整手、指标计算）
   ├─ lib/signals.js    每个策略的即时买卖建议与加权汇总（权重只在浏览器生效）
-  ├─ lib/providers/*   akshare（Python 桥）/ http（东财）/ custom（自备接口+证书）/ demo（示例）
+  ├─ lib/providers/*   akshare / baostock（两个 Python 桥）/ http（东财）/ custom（自备接口+证书）/ demo（示例）
    ├─ lib/indicators.js 纯函数指标库（两端共用同一套公式）
    ├─ lib/prompt.js     组装提示词（K 线 CSV + 指标 + 财报 + 新闻 + 手绘线）
    └─ lib/llm.js        OpenAI 兼容流式调用 + JSON 解析 + 兜底
@@ -259,9 +270,10 @@ Harness Host（index.js）
 插件的测试脚本不在 npm 包内，而是放在交付目录的 `测试区/`。需要 Node 18+，全部离线可跑：
 
 ```bash
-bash run-all-tests.sh             # 12 组、137 个用例
+bash run-all-tests.sh             # 14 组、155 个用例
 node tests/indicators.test.mjs    # 指标公式
 node tests/bridge.test.mjs        # Node ↔ Python 桥协议（注入假子进程）
+node tests/baostock.test.mjs      # BaoStock 供数包装层
 node tests/ensemble.test.mjs      # 多方法融合评分
 node tests/strategies.test.mjs    # 网格与规则策略回测
 node tests/signals.test.mjs       # 策略买卖建议与加权汇总
@@ -272,6 +284,7 @@ node tests/routes.test.mjs        # 路由 + SSE + 设置（内置假模型服�
 node tests/tools.test.mjs         # 两个聊天工具的定义与数据读取
 node tests/package.test.mjs       # 清单、locale、图标、详情图
 bash tests/run-python-bridge.sh   # 真实 Python 桥 + 桩 akshare（无需联网）
+bash tests/run-baostock-bridge.sh # 真实 Python 进程 + 桩 baostock（不消耗查询额度）
 ```
 
 此外还有一套无头浏览器验证（`测试区/tests/browser-check.mjs` 等），会真的打开页面、跑一次分析、画线、开设置并截图。
